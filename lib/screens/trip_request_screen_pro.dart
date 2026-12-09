@@ -9,6 +9,8 @@ import '../models/location_model.dart';
 import '../models/car_type.dart';
 import '../providers/map_provider.dart';
 import '../providers/firestore_provider.dart';
+import '../services/recent_places_service.dart';
+import '../widgets/location_search_sheet.dart';
 import '../widgets/map_widget.dart';
 import '../widgets/network_connectivity_widgets.dart';
 import 'trip_tracking_screen.dart';
@@ -53,6 +55,8 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
   String _dragAddress = '';
   LatLng? _dragLatLng;
   Timer? _geocodeDebounce;
+  bool _skipNextReverseGeocode = false;
+  final RecentPlacesService _recentPlacesService = RecentPlacesService();
   int _editingStopIndex = -1;
   String _selectedCarType = CarType.defaultId;
 
@@ -163,6 +167,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Camera callbacks ───────────────────────────────────────────────
   void _onCameraMove(LatLng center) {
+    if (_skipNextReverseGeocode) return;
     _dragLatLng = center;
     if (!_isDragging || _dragAddress != 'Moving...') {
       setState(() {
@@ -174,6 +179,10 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
   }
 
   void _onCameraIdle(LatLng center) {
+    if (_skipNextReverseGeocode) {
+      _skipNextReverseGeocode = false;
+      return;
+    }
     setState(() {
       _isDragging = false;
       _dragLatLng = center;
@@ -183,6 +192,59 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
       const Duration(milliseconds: 500),
       () => _resolveAddress(center),
     );
+  }
+
+  /// Opens the low-cost Pickup / Drop-off / Stop search sheet.
+  Future<void> _openLocationSearch() async {
+    if (_step == _BookingStep.confirm) return;
+    final mp = Provider.of<MapProvider>(context, listen: false);
+
+    final String title;
+    final String hint;
+    switch (_step) {
+      case _BookingStep.pickup:
+        title = 'Search Pickup';
+        hint = 'Search street, area, or landmark...';
+        break;
+      case _BookingStep.dropoff:
+        title = 'Search Destination';
+        hint = 'Where are you going?';
+        break;
+      case _BookingStep.stop:
+        title = 'Search Stop ${_editingStopIndex + 1}';
+        hint = 'Search stop location...';
+        break;
+      case _BookingStep.confirm:
+        return;
+    }
+
+    final result = await LocationSearchSheet.show(
+      context,
+      title: title,
+      hintText: hint,
+      showCurrentLocationOption: _step == _BookingStep.pickup,
+      biasCenter: mp.currentUserLocation,
+      accentColor: _pinColor,
+    );
+
+    if (!mounted || result == null) return;
+
+    if (result.useCurrentLocation) {
+      _useMyLocation();
+      return;
+    }
+
+    if (result.location != null) {
+      final loc = result.location!;
+      _geocodeDebounce?.cancel();
+      setState(() {
+        _skipNextReverseGeocode = true;
+        _isDragging = false;
+        _dragAddress = loc.address;
+        _dragLatLng = loc.coordinates;
+      });
+      await mp.animateCameraTo(loc.coordinates);
+    }
   }
 
   Future<void> _resolveAddress(LatLng latLng) async {
@@ -211,6 +273,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
       name: _dragAddress.split(',').first.trim(),
     );
     mp.setPickupLocationSilent(loc);
+    unawaited(_recentPlacesService.saveRecentPlace(loc));
     final existingDropoff = mp.dropoffLocation;
     setState(() {
       _step = _BookingStep.dropoff;
@@ -235,6 +298,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
       name: _dragAddress.split(',').first.trim(),
     );
     await mp.setDropoffLocation(loc);
+    unawaited(_recentPlacesService.saveRecentPlace(loc));
     if (!mounted) return;
     setState(() => _step = _BookingStep.confirm);
     // Delay slightly so the bottom-sheet slide animation completes before
@@ -794,9 +858,10 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                 _isDragging
                     ? 'Moving...'
                     : (_dragAddress.isEmpty
-                        ? 'Drag the map to set pickup'
+                        ? 'Search or drag map to set pickup'
                         : _dragAddress),
             isLoading: _isDragging,
+            onTap: _openLocationSearch,
           ),
           const SizedBox(height: 12),
           GestureDetector(
@@ -868,9 +933,10 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                       _isDragging
                           ? 'Moving...'
                           : (_dragAddress.isEmpty
-                              ? 'Drag to set destination'
+                              ? 'Search or drag to set destination'
                               : _dragAddress),
                   isLoading: _isDragging,
+                  onTap: _openLocationSearch,
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
@@ -930,9 +996,10 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                 _isDragging
                     ? 'Moving...'
                     : (_dragAddress.isEmpty
-                        ? 'Drag map to set stop location'
+                        ? 'Search or drag map to set stop'
                         : _dragAddress),
             isLoading: _isDragging,
+            onTap: _openLocationSearch,
           ),
           const SizedBox(height: 16),
           Row(
@@ -1631,16 +1698,18 @@ class _AddressRow extends StatelessWidget {
   final Widget dot;
   final String address;
   final bool isLoading;
+  final VoidCallback? onTap;
 
   const _AddressRow({
     required this.dot,
     required this.address,
     this.isLoading = false,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         dot,
@@ -1669,8 +1738,33 @@ class _AddressRow extends StatelessWidget {
                 color: AppColors.primary,
               ),
             ),
+          )
+        else if (onTap != null)
+          const Padding(
+            padding: EdgeInsets.only(left: 8),
+            child: Icon(
+              Icons.search,
+              color: AppColors.primary,
+              size: 20,
+            ),
           ),
       ],
+    );
+
+    if (onTap == null) return row;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: row,
+      ),
     );
   }
 }
