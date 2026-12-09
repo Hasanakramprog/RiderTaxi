@@ -15,6 +15,12 @@ if (envFile.exists()) {
     envFile.bufferedReader().use { envProps.load(it) }
 }
 
+val keystorePropertiesFile = rootProject.file("key.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.bufferedReader().use { keystoreProperties.load(it) }
+}
+
 val mapsApiKey: String = envProps.getProperty("GOOGLE_MAPS_API_KEY")
     ?: (project.findProperty("GOOGLE_MAPS_API_KEY") as? String)
     ?: System.getenv("GOOGLE_MAPS_API_KEY")
@@ -47,11 +53,24 @@ android {
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = mapsApiKey
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

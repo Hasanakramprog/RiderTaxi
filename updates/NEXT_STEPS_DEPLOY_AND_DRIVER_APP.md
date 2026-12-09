@@ -1,22 +1,21 @@
 # Next Steps: Firebase Deployment & Driver App Update Reminder
 
-> **Project ID:** `taxiapp-b0cd7`  
+> **Project ID:** `rider-taxi-app-4cb06`  
 > **Related Implementation:** [CLOUD_TASKS_DISPATCH.md](./CLOUD_TASKS_DISPATCH.md) (`functions/findNearbyDrivers.js`, `functions/index.js`, `lib/screens/trip_tracking_screen.dart`)
 
 ---
 
 ## 1. Deploy Cloud Tasks Dispatch Functions to Firebase
 
-When you are ready to deploy the new autonomous Cloud Tasks dispatch system to your Firebase project (`taxiapp-b0cd7`), run the following commands:
+> **Status:** `cloudtasks.googleapis.com` is already enabled and all 3 dispatch functions (`findNearbyDrivers`, `dispatchNextRound`, `restartDispatch`) are already deployed to `rider-taxi-app-4cb06`.
+
+Whenever you update them in the future, re-lint and redeploy with:
 
 ```bash
-# 1. Enable the Cloud Tasks API on your Google Cloud project (one-time setup)
-gcloud services enable cloudtasks.googleapis.com --project=taxiapp-b0cd7
-
-# 2. Lint and deploy the 3 dispatch functions
+# 1. Lint and deploy the 3 dispatch functions
 cd /Users/macbook/Desktop/rider/functions
 npm run lint
-firebase deploy --only functions:findNearbyDrivers,functions:dispatchNextRound,functions:restartDispatch
+firebase deploy --only functions:findNearbyDrivers,functions:dispatchNextRound,functions:restartDispatch --project rider-taxi-app-4cb06
 ```
 
 ### Optional Cleanup (Remove Deprecated Function from Firebase)
