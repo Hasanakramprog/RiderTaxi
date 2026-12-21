@@ -769,4 +769,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ratingTimeout => 'Rating submission took too long';
+
+  @override
+  String get calculating => 'calculating...';
+
+  @override
+  String tripsCount(int count) {
+    return '$count trips';
+  }
+
+  @override
+  String get timeLeft => 'Time Left';
+
+  @override
+  String get cancelTripButton => 'Cancel Trip';
 }

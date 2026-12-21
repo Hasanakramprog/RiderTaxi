@@ -251,5 +251,9 @@
   "submit": "إرسال",
   "submittingRating": "جاري إرسال التقييم...",
   "ratingSubmitted": "شكراً لتقييمك!",
-  "ratingTimeout": "استغرق إرسال التقييم وقتاً طويلاً"
+  "ratingTimeout": "استغرق إرسال التقييم وقتاً طويلاً",
+  "calculating": "جاري الحساب...",
+  "tripsCount": "{count} رحلات",
+  "timeLeft": "الوقت المتبقي",
+  "cancelTripButton": "إلغاء الرحلة"
 }

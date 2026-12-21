@@ -775,4 +775,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ratingTimeout => 'L\'envoi de la note a pris trop de temps';
+
+  @override
+  String get calculating => 'calcul en cours...';
+
+  @override
+  String tripsCount(int count) {
+    return '$count courses';
+  }
+
+  @override
+  String get timeLeft => 'Temps restant';
+
+  @override
+  String get cancelTripButton => 'Annuler la course';
 }

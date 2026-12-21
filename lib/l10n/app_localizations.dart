@@ -1545,6 +1545,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rating submission took too long'**
   String get ratingTimeout;
+
+  /// No description provided for @calculating.
+  ///
+  /// In en, this message translates to:
+  /// **'calculating...'**
+  String get calculating;
+
+  /// No description provided for @tripsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} trips'**
+  String tripsCount(int count);
+
+  /// No description provided for @timeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Left'**
+  String get timeLeft;
+
+  /// No description provided for @cancelTripButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Trip'**
+  String get cancelTripButton;
 }
 
 class _AppLocalizationsDelegate

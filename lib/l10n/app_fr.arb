@@ -251,5 +251,9 @@
   "submit": "Envoyer",
   "submittingRating": "Envoi de votre note...",
   "ratingSubmitted": "Merci pour votre évaluation !",
-  "ratingTimeout": "L'envoi de la note a pris trop de temps"
+  "ratingTimeout": "L'envoi de la note a pris trop de temps",
+  "calculating": "calcul en cours...",
+  "tripsCount": "{count} courses",
+  "timeLeft": "Temps restant",
+  "cancelTripButton": "Annuler la course"
 }

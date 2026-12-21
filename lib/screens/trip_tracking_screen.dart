@@ -908,15 +908,16 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   }
 
   void _showDriverDetailsDialog(Map<String, dynamic> tripData) async {
+    final l10n = AppLocalizations.of(context);
     final driverId = tripData['driverId'];
     if (driverId == null) {
-      _showPremiumSnackBar('Driver information not available', _kOrange);
+      _showPremiumSnackBar(l10n.driverInfoUnavailable, _kOrange);
       return;
     }
 
     // Fetch driver data SILENTLY — no full-screen black overlay that hides the map.
     // A brief snackbar informs the user while the data loads.
-    _showPremiumSnackBar('Driver confirmed! Loading details...', _kGold);
+    _showPremiumSnackBar(l10n.driverConfirmedLoading, _kGold);
 
     try {
       final driverDoc =
@@ -928,7 +929,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       if (!mounted) return;
 
       if (!driverDoc.exists) {
-        _showPremiumSnackBar('Driver details not found', _kOrange);
+        _showPremiumSnackBar(l10n.driverDetailsNotFound, _kOrange);
         return;
       }
 
@@ -973,12 +974,14 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                               ),
                             ),
                             const SizedBox(width: 10),
-                            const Text(
-                              'Driver is on the way!',
-                              style: TextStyle(
-                                color: AppColors.textPrimary,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
+                            Expanded(
+                              child: Text(
+                                l10n.driverOnTheWayTitle,
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],
@@ -1029,7 +1032,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                   Text(
                                     driverData['displayName'] ??
                                         driverData['name'] ??
-                                        'Driver',
+                                        l10n.driver,
                                     style: const TextStyle(
                                       color: AppColors.textPrimary,
                                       fontSize: 17,
@@ -1052,7 +1055,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                         ),
                                       ),
                                       Text(
-                                        '  (${driverData['ratingCount'] ?? 0} trips)',
+                                        '  (${l10n.tripsCount((driverData['ratingCount'] as num?)?.toInt() ?? 0)})',
                                         style: const TextStyle(
                                           color: AppColors.textMuted,
                                           fontSize: 11,
@@ -1086,9 +1089,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                             ),
                                           ),
                                           const SizedBox(width: 4),
-                                          const Text(
-                                            'Online',
-                                            style: TextStyle(
+                                          Text(
+                                            l10n.online,
+                                            style: const TextStyle(
                                               color: _kGreen,
                                               fontSize: 10,
                                               fontWeight: FontWeight.bold,
@@ -1115,9 +1118,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Vehicle',
-                                  style: TextStyle(
+                                Text(
+                                  l10n.vehicle,
+                                  style: const TextStyle(
                                     color: AppColors.textMuted,
                                     fontSize: 11,
                                     letterSpacing: 0.5,
@@ -1133,7 +1136,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      '${carDetails['color'] ?? 'N/A'}  ${carDetails['model'] ?? 'Car'}',
+                                      '${carDetails['color'] ?? '—'}  ${carDetails['model'] ?? l10n.car}',
                                       style: const TextStyle(
                                         color: AppColors.textPrimary,
                                         fontSize: 13,
@@ -1151,7 +1154,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      'Plate: ${carDetails['plateNumber'] ?? 'N/A'}',
+                                      l10n.plateLabel(
+                                        '${carDetails['plateNumber'] ?? '—'}',
+                                      ),
                                       style: const TextStyle(
                                         color: AppColors.textPrimary,
                                         fontSize: 13,
@@ -1185,7 +1190,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                'ETA: ${_formatEta(tripData['driverEta'])}',
+                                l10n.etaLabel(_formatEta(tripData['driverEta'])),
                                 style: const TextStyle(
                                   color: _kGold,
                                   fontWeight: FontWeight.bold,
@@ -1210,9 +1215,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                     size: 16,
                                     color: _kGold,
                                   ),
-                                  label: const Text(
-                                    'Call',
-                                    style: TextStyle(color: _kGold),
+                                  label: Text(
+                                    l10n.call,
+                                    style: const TextStyle(color: _kGold),
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     side: const BorderSide(
@@ -1244,9 +1249,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                     vertical: 11,
                                   ),
                                 ),
-                                child: const Text(
-                                  'OK',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                child: Text(
+                                  l10n.ok,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1267,20 +1274,24 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
 
   // Helper function to format ETA
   String _formatEta(dynamic etaMinutes) {
-    if (etaMinutes == null) return 'calculating...';
+    final l10n = mounted ? AppLocalizations.of(context) : null;
+    final calc = l10n?.calculating ?? '...';
+    if (etaMinutes == null) return calc;
 
     if (etaMinutes is int) {
-      if (etaMinutes < 1) return 'less than a minute';
-      if (etaMinutes == 1) return '1 minute';
-      return '$etaMinutes minutes';
+      if (etaMinutes < 1) return '< 1 min';
+      return '$etaMinutes min';
     }
 
-    return 'calculating...';
+    return calc;
   }
 
   void _callDriver(String? phoneNumber) {
     if (phoneNumber == null || phoneNumber.isEmpty) {
-      _showPremiumSnackBar('Driver phone number not available', _kOrange);
+      _showPremiumSnackBar(
+        AppLocalizations.of(context).driverPhoneUnavailable,
+        _kOrange,
+      );
       return;
     }
     final Uri url = Uri.parse('tel:$phoneNumber');
@@ -1957,9 +1968,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                 ).createShader(b),
                             child: child,
                           ),
-                      child: const Text(
-                        '🎉 Trip Completed',
-                        style: TextStyle(
+                      child: Text(
+                        '🎉 ${AppLocalizations.of(context).trackingTripCompleted}',
+                        style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
@@ -3010,9 +3021,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          'Finding Your Driver',
-          style: TextStyle(
+        Text(
+          AppLocalizations.of(context).findingYourDriver,
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -3020,8 +3031,8 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
         ),
         const SizedBox(height: 6),
         Text(
-          'Scanning nearby drivers in your area...',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          AppLocalizations.of(context).scanningNearbyDrivers,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 22),
@@ -3032,6 +3043,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Driver Notified ───────────────────────────────────────────────────────
   Widget _buildDriverNotified() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3054,9 +3066,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
           ],
         ),
         const SizedBox(height: 14),
-        const Text(
-          'Driver Requested',
-          style: TextStyle(
+        Text(
+          l10n.trackingDriverRequested,
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.bold,
@@ -3064,8 +3076,8 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
         ),
         const SizedBox(height: 6),
         Text(
-          'Waiting for a driver to accept your ride',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          l10n.requestSentWaiting,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 22),
@@ -3076,6 +3088,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Driver Accepted ───────────────────────────────────────────────────────
   Widget _buildDriverAccepted() {
+    final l10n = AppLocalizations.of(context);
     final driverInfo = widget.tripData?['driverInfo'] as Map? ?? {};
     final eta = widget.tripData?['driverEta'];
     return Column(
@@ -3098,21 +3111,24 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Driver on the Way!',
-                    style: TextStyle(
+                    l10n.driverOnTheWayTitle,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
-                    'Your ride is confirmed',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    l10n.yourRideIsConfirmed,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -3135,9 +3151,12 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                         fontSize: 13,
                       ),
                     ),
-                    const Text(
-                      'ETA',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 9),
+                    Text(
+                      l10n.etaShort,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 9,
+                      ),
                     ),
                   ],
                 ),
@@ -3154,6 +3173,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Driver Arrived ────────────────────────────────────────────────────────
   Widget _buildDriverArrived() {
+    final l10n = AppLocalizations.of(context);
     final driverInfo = widget.tripData?['driverInfo'] as Map? ?? {};
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -3175,18 +3195,21 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                 size: 42,
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Your Driver Has Arrived!',
-                style: TextStyle(
+              Text(
+                l10n.yourDriverHasArrived,
+                style: const TextStyle(
                   color: AppColors.success,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
-                'Please head to your pickup point',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              Text(
+                l10n.headToPickupPoint,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -3199,9 +3222,10 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── In Progress ───────────────────────────────────────────────────────────
   Widget _buildInProgress() {
+    final l10n = AppLocalizations.of(context);
     final driverInfo = widget.tripData?['driverInfo'] as Map? ?? {};
     final dropoff =
-        widget.tripData?['dropoff']?['address'] as String? ?? 'Destination';
+        widget.tripData?['dropoff']?['address'] as String? ?? l10n.destination;
     final distance =
         (widget.tripData?['distanceRemaining'] ?? widget.tripData?['distance'] ?? 0.0)
             as num;
@@ -3229,9 +3253,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Trip in Progress',
-                    style: TextStyle(
+                  Text(
+                    l10n.trackingTripInProgress,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -3239,7 +3263,10 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                   ),
                   Text(
                     dropoff,
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -3251,11 +3278,11 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
         const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(child: _statTile(icon: Icons.straighten, label: 'Distance', value: '${distance.toStringAsFixed(1)} km')),
+            Expanded(child: _statTile(icon: Icons.straighten, label: l10n.distance, value: '${distance.toStringAsFixed(1)} km')),
             const SizedBox(width: 8),
-            Expanded(child: _statTile(icon: Icons.schedule, label: 'Time Left', value: '$time min')),
+            Expanded(child: _statTile(icon: Icons.schedule, label: l10n.timeLeft, value: '$time min')),
             const SizedBox(width: 8),
-            Expanded(child: _statTile(icon: Icons.payments_outlined, label: 'Fare', value: '\$${fare.toStringAsFixed(2)}', valueColor: _kGold)),
+            Expanded(child: _statTile(icon: Icons.payments_outlined, label: l10n.fare, value: '\$${fare.toStringAsFixed(2)}', valueColor: _kGold)),
           ],
         ),
         const SizedBox(height: 12),
@@ -3266,26 +3293,27 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Cancelled ─────────────────────────────────────────────────────────────
   Widget _buildCancelled() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.cancel_rounded, color: AppColors.danger, size: 52),
         const SizedBox(height: 12),
-        const Text(
-          'Trip Cancelled',
-          style: TextStyle(
+        Text(
+          l10n.trackingTripCancelled,
+          style: const TextStyle(
               color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
         Text(
-          'Your trip has been cancelled.',
+          l10n.tripWasCancelled,
           style:
-              TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              const TextStyle(color: AppColors.textSecondary, fontSize: 13),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 22),
         _primaryButton(
-          label: 'Back to Home',
+          label: l10n.backToHome,
           onPressed: widget.onGoHome,
         ),
       ],
@@ -3294,41 +3322,42 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── No Drivers ────────────────────────────────────────────────────────────
   Widget _buildNoDrivers() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         const Icon(Icons.car_crash_rounded,
             color: AppColors.warning, size: 52),
         const SizedBox(height: 12),
-        const Text(
-          'No Drivers Available',
-          style: TextStyle(
+        Text(
+          l10n.trackingNoDrivers,
+          style: const TextStyle(
               color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
         Text(
-          'We could not find a driver in your area right now. Please try again.',
+          l10n.noDriversInAreaNow,
           style:
-              TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              const TextStyle(color: AppColors.textSecondary, fontSize: 13),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 22),
         if (widget.onRetrySearch != null) ...[
           _primaryButton(
-            label: 'TRY AGAIN',
+            label: l10n.tryAgainUpper,
             onPressed: widget.onRetrySearch!,
           ),
           const SizedBox(height: 10),
           TextButton(
             onPressed: widget.onGoHome,
-            child: const Text(
-              'Back to Home',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            child: Text(
+              l10n.backToHome,
+              style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
           ),
         ] else
           _primaryButton(
-            label: 'Back to Home',
+            label: l10n.backToHome,
             onPressed: widget.onGoHome,
           ),
       ],
@@ -3337,16 +3366,16 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Loading (fallback) ────────────────────────────────────────────────────
   Widget _buildLoading() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 24),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(color: _kGold, strokeWidth: 2.5),
-          SizedBox(height: 14),
+          const CircularProgressIndicator(color: _kGold, strokeWidth: 2.5),
+          const SizedBox(height: 14),
           Text(
-            'Loading trip...',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            AppLocalizations.of(context).loadingTripInfo,
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
           ),
         ],
       ),
@@ -3377,8 +3406,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
 
   // ── Full driver info card ─────────────────────────────────────────────────
   Widget _driverCard(Map driverInfo) {
+    final l10n = AppLocalizations.of(context);
     final photoUrl  = driverInfo['photoURL'] as String?;
-    final name      = (driverInfo['displayName'] as String?) ?? 'Your Driver';
+    final name      = (driverInfo['displayName'] as String?) ?? l10n.yourDriver;
     final rating    = (driverInfo['rating'] as num?)?.toStringAsFixed(1) ?? '—';
     final phone     = driverInfo['phoneNumber'] as String?;
     final trips     = driverInfo['totalTrips'] as int?;
@@ -3458,7 +3488,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                           ),
                           const Icon(Icons.directions_car_filled, size: 12, color: AppColors.textMuted),
                           Text(
-                            ' $trips trips',
+                            ' ${l10n.tripsCount(trips)}',
                             style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
                           ),
                         ],
@@ -3561,15 +3591,15 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                         border: Border.all(
                             color: AppColors.success.withOpacity(0.35)),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.phone_rounded,
+                          const Icon(Icons.phone_rounded,
                               color: AppColors.success, size: 18),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Text(
-                            'Call',
-                            style: TextStyle(
+                            l10n.call,
+                            style: const TextStyle(
                               color: AppColors.success,
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
@@ -3628,9 +3658,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
         onPressed: widget.onCancelTrip,
         icon: const Icon(Icons.close_rounded, size: 16,
             color: AppColors.danger),
-        label: const Text(
-          'Cancel Trip',
-          style: TextStyle(
+        label: Text(
+          AppLocalizations.of(context).cancelTripButton,
+          style: const TextStyle(
               color: AppColors.danger, fontWeight: FontWeight.w600),
         ),
         style: OutlinedButton.styleFrom(

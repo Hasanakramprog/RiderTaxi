@@ -301,5 +301,14 @@
   "submit": "Submit",
   "submittingRating": "Submitting your rating...",
   "ratingSubmitted": "Thank you for your rating!",
-  "ratingTimeout": "Rating submission took too long"
+  "ratingTimeout": "Rating submission took too long",
+  "calculating": "calculating...",
+  "tripsCount": "{count} trips",
+  "@tripsCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "timeLeft": "Time Left",
+  "cancelTripButton": "Cancel Trip"
 }

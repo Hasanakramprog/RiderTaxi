@@ -767,4 +767,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ratingTimeout => 'استغرق إرسال التقييم وقتاً طويلاً';
+
+  @override
+  String get calculating => 'جاري الحساب...';
+
+  @override
+  String tripsCount(int count) {
+    return '$count رحلات';
+  }
+
+  @override
+  String get timeLeft => 'الوقت المتبقي';
+
+  @override
+  String get cancelTripButton => 'إلغاء الرحلة';
 }
