@@ -158,8 +158,25 @@ class _LoginScreenState extends State<LoginScreen>
               Positioned(
                 top: 12,
                 right: 16,
-                child: GestureDetector(
-                  onTap: () => localeProvider.toggleLanguage(),
+                child: PopupMenuButton<String>(
+                  onSelected: (code) => localeProvider.setLocale(Locale(code)),
+                  itemBuilder: (ctx) {
+                    final l10n = AppLocalizations.of(ctx);
+                    return [
+                      PopupMenuItem(
+                        value: 'fr',
+                        child: Text(l10n.languageFrenchMorocco),
+                      ),
+                      PopupMenuItem(
+                        value: 'ar',
+                        child: Text(l10n.languageArabic),
+                      ),
+                      PopupMenuItem(
+                        value: 'en',
+                        child: Text(l10n.languageEnglish),
+                      ),
+                    ];
+                  },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -187,7 +204,9 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          localeProvider.isFrench ? 'FR' : 'EN',
+                          localeProvider.isFrench
+                              ? 'FR'
+                              : (localeProvider.isArabic ? 'AR' : 'EN'),
                           style: const TextStyle(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w700,

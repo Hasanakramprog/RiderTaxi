@@ -21,9 +21,9 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
 
   DateFormat _getDateFormat(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
-    return lang == 'fr'
-        ? DateFormat('d MMM yyyy • HH:mm', 'fr')
-        : DateFormat('MMM d, yyyy • h:mm a', 'en');
+    if (lang == 'fr') return DateFormat('d MMM yyyy • HH:mm', 'fr');
+    if (lang == 'ar') return DateFormat('d MMM yyyy • HH:mm', 'ar');
+    return DateFormat('MMM d, yyyy • h:mm a', 'en');
   }
 
   @override

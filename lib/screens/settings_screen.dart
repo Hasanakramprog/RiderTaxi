@@ -76,7 +76,9 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(
                     localeProvider.isFrench
                         ? l10n.languageFrenchMorocco
-                        : l10n.languageEnglish,
+                        : (localeProvider.isArabic
+                            ? l10n.languageArabic
+                            : l10n.languageEnglish),
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 16),
@@ -158,9 +160,22 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                title: Text(l10n.languageArabic),
+                trailing:
+                    localeProvider.isArabic
+                        ? const Icon(Icons.check, color: AppColors.primary)
+                        : null,
+                onTap: () async {
+                  await localeProvider.setLocale(const Locale('ar'));
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 title: Text(l10n.languageEnglish),
                 trailing:
-                    !localeProvider.isFrench
+                    localeProvider.isEnglish
                         ? const Icon(Icons.check, color: AppColors.primary)
                         : null,
                 onTap: () async {

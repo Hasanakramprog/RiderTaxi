@@ -18,6 +18,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageFrenchMorocco => 'Français (Maroc)';
 
   @override
+  String get languageArabic => 'العربية';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

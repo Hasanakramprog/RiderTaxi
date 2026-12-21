@@ -43,79 +43,122 @@ exports.onTripStatusChanged = onDocumentUpdated(
           return null;
         }
 
-        // Default to Moroccan French ('fr') unless rider explicitly chose 'en'
-        const isEnglish = riderData.language === "en";
+        // Default to Moroccan French ('fr'); support 'ar' and 'en'
+        const lang = riderData.language === "en" ?
+          "en" :
+          (riderData.language === "ar" ? "ar" : "fr");
         let title = "";
         let body = "";
 
         switch (newStatus) {
           case "driver_accepted": {
-            const driverName =
-              afterData.driverName || (isEnglish ? "A driver" : "Un chauffeur");
+            const driverName = afterData.driverName || (
+              lang === "en" ? "A driver" :
+                (lang === "ar" ? "أحد السائقين" : "Un chauffeur")
+            );
             const vehicleInfo = afterData.carModel ?
-              (isEnglish ?
+              (lang === "en" ?
                 ` in a ${afterData.carModel}` :
                 ` (${afterData.carModel})`) :
               "";
-            title = isEnglish ? "Driver Found! 🚗" : "Chauffeur trouvé ! 🚗";
-            body = isEnglish ?
-              `${driverName}${vehicleInfo} has accepted your ride and ` +
-                "is on the way." :
-              `${driverName}${vehicleInfo} a accepté votre course et est ` +
-                "en route.";
+            if (lang === "en") {
+              title = "Driver Found! 🚗";
+              body = `${driverName}${vehicleInfo} has accepted your ride ` +
+                "and is on the way.";
+            } else if (lang === "ar") {
+              title = "تم العثور على سائق! 🚗";
+              body = `قبل ${driverName}${vehicleInfo} رحلتك وهو في الطريق إليك.`;
+            } else {
+              title = "Chauffeur trouvé ! 🚗";
+              body = `${driverName}${vehicleInfo} a accepté votre course ` +
+                "et est en route.";
+            }
             break;
           }
           case "driver_arrived": {
-            const driverName =
-              afterData.driverName ||
-              (isEnglish ? "Your driver" : "Votre chauffeur");
-            title = isEnglish ? "Driver Arrived! 📍" : "Chauffeur arrivé ! 📍";
-            body = isEnglish ?
-              `${driverName} has arrived at your pickup location.` :
-              `${driverName} est arrivé à votre point de départ.`;
+            const driverName = afterData.driverName || (
+              lang === "en" ? "Your driver" :
+                (lang === "ar" ? "سائقك" : "Votre chauffeur")
+            );
+            if (lang === "en") {
+              title = "Driver Arrived! 📍";
+              body = `${driverName} has arrived at your pickup location.`;
+            } else if (lang === "ar") {
+              title = "وصل السائق! 📍";
+              body = `وصل ${driverName} إلى نقطة الانطلاق.`;
+            } else {
+              title = "Chauffeur arrivé ! 📍";
+              body = `${driverName} est arrivé à votre point de départ.`;
+            }
             break;
           }
           case "in_progress": {
-            title = isEnglish ? "Trip Started 🛣️" : "Course démarrée 🛣️";
-            body = isEnglish ?
-              "Your ride is underway. Have a safe journey!" :
-              "Votre course est en cours. Bonne route !";
+            if (lang === "en") {
+              title = "Trip Started 🛣️";
+              body = "Your ride is underway. Have a safe journey!";
+            } else if (lang === "ar") {
+              title = "بدأت الرحلة 🛣️";
+              body = "رحلتك جارية الآن. نتمنى لك رحلة آمنة!";
+            } else {
+              title = "Course démarrée 🛣️";
+              body = "Votre course est en cours. Bonne route !";
+            }
             break;
           }
           case "completed": {
             const fare = afterData.fare ?
               `$${Number(afterData.fare).toFixed(2)}` :
               "";
-            title = isEnglish ? "Trip Completed 🎉" : "Course terminée 🎉";
-            body = fare ?
-              (isEnglish ?
+            if (lang === "en") {
+              title = "Trip Completed 🎉";
+              body = fare ?
                 `You have arrived at your destination. Total fare: ${fare}.` :
-                `Vous êtes arrivé à destination. Tarif total : ${fare}.`) :
-              (isEnglish ?
-                "You have arrived at your destination. Thank you for riding!" :
-                "Vous êtes arrivé à destination. Merci d'avoir choisi TarikNa !");
+                "You have arrived at your destination. Thank you for riding!";
+            } else if (lang === "ar") {
+              title = "اكتملت الرحلة 🎉";
+              body = fare ?
+                `لقد وصلت إلى وجهتك. المجموع: ${fare}.` :
+                "لقد وصلت إلى وجهتك. شكراً لاختيارك طريقنا!";
+            } else {
+              title = "Course terminée 🎉";
+              body = fare ?
+                `Vous êtes arrivé à destination. Tarif total : ${fare}.` :
+                "Vous êtes arrivé à destination. Merci d'avoir choisi TarikNa !";
+            }
             break;
           }
           case "cancelled": {
             const reason = afterData.cancelledReason || afterData.cancelReason;
-            title = isEnglish ? "Trip Cancelled ❌" : "Course annulée ❌";
-            body = reason ?
-              (isEnglish ?
+            if (lang === "en") {
+              title = "Trip Cancelled ❌";
+              body = reason ?
                 `Your trip was cancelled: ${reason}` :
-                `Votre course a été annulée : ${reason}`) :
-              (isEnglish ?
-                "Your trip has been cancelled." :
-                "Votre course a été annulée.");
+                "Your trip has been cancelled.";
+            } else if (lang === "ar") {
+              title = "تم إلغاء الرحلة ❌";
+              body = reason ?
+                `تم إلغاء رحلتك: ${reason}` :
+                "تم إلغاء رحلتك.";
+            } else {
+              title = "Course annulée ❌";
+              body = reason ?
+                `Votre course a été annulée : ${reason}` :
+                "Votre course a été annulée.";
+            }
             break;
           }
           case "no_drivers_available": {
-            title = isEnglish ?
-              "No Drivers Available ⚠️" :
-              "Aucun chauffeur disponible ⚠️";
-            body = isEnglish ?
-              "We could not find a nearby driver. Please try again shortly." :
-              "Aucun chauffeur disponible à proximité. " +
+            if (lang === "en") {
+              title = "No Drivers Available ⚠️";
+              body = "We could not find a nearby driver. Please try again shortly.";
+            } else if (lang === "ar") {
+              title = "لا يوجد سائقون متاحون ⚠️";
+              body = "لم نتمكن من العثور على سائق قريب. يرجى المحاولة لاحقاً.";
+            } else {
+              title = "Aucun chauffeur disponible ⚠️";
+              body = "Aucun chauffeur disponible à proximité. " +
                 "Veuillez réessayer dans un instant.";
+            }
             break;
           }
           default:

@@ -9,7 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class LocaleProvider with ChangeNotifier {
   static const String _localePrefKey = 'tarikna_app_locale';
   static const Locale defaultLocale = Locale('fr');
-  static const List<Locale> supportedLocales = [Locale('fr'), Locale('en')];
+  static const List<Locale> supportedLocales = [
+    Locale('fr'),
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   Locale _locale = defaultLocale;
   bool _initialized = false;
@@ -17,6 +21,8 @@ class LocaleProvider with ChangeNotifier {
   Locale get locale => _locale;
   String get languageCode => _locale.languageCode;
   bool get isFrench => _locale.languageCode == 'fr';
+  bool get isArabic => _locale.languageCode == 'ar';
+  bool get isEnglish => _locale.languageCode == 'en';
   bool get isInitialized => _initialized;
 
   LocaleProvider() {
@@ -27,7 +33,7 @@ class LocaleProvider with ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_localePrefKey);
-      if (saved == 'en' || saved == 'fr') {
+      if (saved == 'en' || saved == 'fr' || saved == 'ar') {
         _locale = Locale(saved!);
       } else {
         _locale = defaultLocale;
@@ -58,7 +64,13 @@ class LocaleProvider with ChangeNotifier {
   }
 
   Future<void> toggleLanguage() async {
-    await setLocale(isFrench ? const Locale('en') : const Locale('fr'));
+    if (isFrench) {
+      await setLocale(const Locale('ar'));
+    } else if (isArabic) {
+      await setLocale(const Locale('en'));
+    } else {
+      await setLocale(const Locale('fr'));
+    }
   }
 
   /// Persists the active language to `users/{uid}.language` so Cloud Functions
