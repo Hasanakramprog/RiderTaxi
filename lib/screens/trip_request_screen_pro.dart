@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'dart:math' show min, max;
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
@@ -152,16 +153,58 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
     }
   }
 
-  String get _stepLabel {
+  String _localizedStepLabel(AppLocalizations l10n) {
     switch (_step) {
       case _BookingStep.pickup:
-        return 'Set Pickup';
+        return l10n.setPickup;
       case _BookingStep.dropoff:
-        return 'Set Destination';
+        return l10n.setDestination;
       case _BookingStep.stop:
-        return 'Set Stop ${_editingStopIndex + 1}';
+        return l10n.setStopNumber(_editingStopIndex + 1);
       case _BookingStep.confirm:
-        return 'Confirm Ride';
+        return l10n.confirmRide;
+    }
+  }
+
+  String _rideOptionName(_ProRideOption opt, AppLocalizations l10n) {
+    switch (opt.id) {
+      case 'bike':
+        return l10n.carBike;
+      case CarType.standard:
+        return l10n.carStandard;
+      case 'female':
+        return l10n.carFemale;
+      case CarType.xl:
+        return l10n.carXl;
+      case CarType.vip:
+        return l10n.carVip;
+      default:
+        return opt.name;
+    }
+  }
+
+  String _rideOptionCapacity(_ProRideOption opt, AppLocalizations l10n) {
+    switch (opt.id) {
+      case 'bike':
+        return l10n.seatOne;
+      case CarType.xl:
+        return l10n.seatsSix;
+      default:
+        return l10n.seatsFour;
+    }
+  }
+
+  String? _rideOptionBadge(_ProRideOption opt, AppLocalizations l10n) {
+    if (opt.badge == null) return null;
+    switch (opt.id) {
+      case 'bike':
+        return l10n.badgeFast;
+      case 'female':
+        return l10n.badgeWomen;
+      case CarType.vip:
+        return l10n.badgeVip;
+      default:
+        return opt.badge;
     }
   }
 
@@ -197,22 +240,23 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
   /// Opens the low-cost Pickup / Drop-off / Stop search sheet.
   Future<void> _openLocationSearch() async {
     if (_step == _BookingStep.confirm) return;
+    final l10n = AppLocalizations.of(context);
     final mp = Provider.of<MapProvider>(context, listen: false);
 
     final String title;
     final String hint;
     switch (_step) {
       case _BookingStep.pickup:
-        title = 'Search Pickup';
-        hint = 'Search street, area, or landmark...';
+        title = l10n.searchPickupTitle;
+        hint = l10n.searchPickupHint;
         break;
       case _BookingStep.dropoff:
-        title = 'Search Destination';
-        hint = 'Where are you going?';
+        title = l10n.searchDestinationTitle;
+        hint = l10n.searchDestinationHint;
         break;
       case _BookingStep.stop:
-        title = 'Search Stop ${_editingStopIndex + 1}';
-        hint = 'Search stop location...';
+        title = l10n.searchStopTitle(_editingStopIndex + 1);
+        hint = l10n.searchStopHint;
         break;
       case _BookingStep.confirm:
         return;
@@ -493,29 +537,31 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Title
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.map_outlined,
                             color: AppColors.primary,
                             size: 22,
                           ),
-                          SizedBox(width: 10),
-                          Text(
-                            'Leave Booking?',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context).leaveBookingTitle,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       // Subtitle
-                      const Text(
-                        'What would you like to do with your selected locations?',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).leaveBookingSubtitle,
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 14,
                           height: 1.5,
@@ -528,7 +574,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                         child: ElevatedButton.icon(
                           onPressed: () => Navigator.of(ctx).pop('clear'),
                           icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const Text('Clear Map & Exit'),
+                          label: Text(
+                            AppLocalizations.of(context).clearMapAndExit,
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.onPrimary,
@@ -550,9 +598,11 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                             size: 18,
                             color: AppColors.textSecondary,
                           ),
-                          label: const Text(
-                            'Keep Locations & Exit',
-                            style: TextStyle(color: AppColors.textSecondary),
+                          label: Text(
+                            AppLocalizations.of(context).keepLocationsAndExit,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(
@@ -572,9 +622,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                         width: double.infinity,
                         child: TextButton(
                           onPressed: () => Navigator.of(ctx).pop('stay'),
-                          child: const Text(
-                            'Continue Booking',
-                            style: TextStyle(
+                          child: Text(
+                            AppLocalizations.of(context).continueBooking,
+                            style: const TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 13,
                             ),
@@ -760,7 +810,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               child: Text(
-                _stepLabel,
+                _localizedStepLabel(AppLocalizations.of(context)),
                 key: ValueKey(_step),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
@@ -837,6 +887,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Pickup sheet ───────────────────────────────────────────────────
   Widget _buildPickupSheet() {
+    final l10n = AppLocalizations.of(context);
     return _SheetWrapper(
       key: const ValueKey('pickup'),
       child: Column(
@@ -856,9 +907,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
             ),
             address:
                 _isDragging
-                    ? 'Moving...'
+                    ? l10n.moving
                     : (_dragAddress.isEmpty
-                        ? 'Search or drag map to set pickup'
+                        ? l10n.searchOrDragPickup
                         : _dragAddress),
             isLoading: _isDragging,
             onTap: _openLocationSearch,
@@ -873,14 +924,17 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppColors.border),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.near_me, color: AppColors.primary, size: 18),
-                  SizedBox(width: 8),
+                  const Icon(Icons.near_me, color: AppColors.primary, size: 18),
+                  const SizedBox(width: 8),
                   Text(
-                    'Use current location',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    l10n.useCurrentLocation,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
@@ -888,7 +942,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
           ),
           const SizedBox(height: 16),
           _PrimaryButton(
-            label: 'CONFIRM PICKUP',
+            label: l10n.confirmPickupUpper,
             enabled:
                 _dragAddress.isNotEmpty &&
                 _dragAddress != 'Moving...' &&
@@ -902,6 +956,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Dropoff sheet ──────────────────────────────────────────────────
   Widget _buildDropoffSheet() {
+    final l10n = AppLocalizations.of(context);
     return Consumer<MapProvider>(
       builder:
           (context, mp, _) => _SheetWrapper(
@@ -914,7 +969,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                 _ConfirmedChip(
                   icon: Icons.circle,
                   color: AppColors.success,
-                  address: mp.pickupLocation?.address ?? 'Pickup',
+                  address: mp.pickupLocation?.address ?? l10n.pickup,
                   onEdit: () => _editLocation(_BookingStep.pickup),
                 ),
                 Container(
@@ -931,9 +986,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                   ),
                   address:
                       _isDragging
-                          ? 'Moving...'
+                          ? l10n.moving
                           : (_dragAddress.isEmpty
-                              ? 'Search or drag to set destination'
+                              ? l10n.searchOrDragDestination
                               : _dragAddress),
                   isLoading: _isDragging,
                   onTap: _openLocationSearch,
@@ -946,9 +1001,12 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                     size: 16,
                     color: AppColors.primary,
                   ),
-                  label: const Text(
-                    'Add a stop',
-                    style: TextStyle(color: AppColors.primary, fontSize: 13),
+                  label: Text(
+                    l10n.addAStop,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 13,
+                    ),
                   ),
                   style: TextButton.styleFrom(
                     padding: EdgeInsets.zero,
@@ -957,7 +1015,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                 ),
                 const SizedBox(height: 10),
                 _PrimaryButton(
-                  label: 'CONFIRM DESTINATION',
+                  label: l10n.confirmDestinationUpper,
                   enabled:
                       _dragAddress.isNotEmpty &&
                       _dragAddress != 'Moving...' &&
@@ -972,6 +1030,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Stop sheet ─────────────────────────────────────────────────────
   Widget _buildStopSheet() {
+    final l10n = AppLocalizations.of(context);
     return _SheetWrapper(
       key: ValueKey('stop_$_editingStopIndex'),
       child: Column(
@@ -994,9 +1053,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
             ),
             address:
                 _isDragging
-                    ? 'Moving...'
+                    ? l10n.moving
                     : (_dragAddress.isEmpty
-                        ? 'Search or drag map to set stop'
+                        ? l10n.searchOrDragStop
                         : _dragAddress),
             isLoading: _isDragging,
             onTap: _openLocationSearch,
@@ -1006,7 +1065,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
             children: [
               Expanded(
                 child: _PrimaryButton(
-                  label: 'CONFIRM STOP',
+                  label: l10n.confirmStopUpper,
                   enabled:
                       _dragAddress.isNotEmpty &&
                       _dragAddress != 'Moving...' &&
@@ -1025,9 +1084,12 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'REMOVE',
-                    style: TextStyle(color: AppColors.danger, fontSize: 13),
+                  child: Text(
+                    l10n.removeUpper,
+                    style: const TextStyle(
+                      color: AppColors.danger,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
@@ -1040,6 +1102,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Confirm sheet ──────────────────────────────────────────────────
   Widget _buildConfirmSheet() {
+    final l10n = AppLocalizations.of(context);
     return Consumer<MapProvider>(
       builder: (context, mp, _) {
         final hasLocs = mp.pickupLocation != null && mp.dropoffLocation != null;
@@ -1075,7 +1138,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                     _ConfirmedChip(
                       icon: Icons.circle,
                       color: AppColors.success,
-                      address: mp.pickupLocation?.address ?? 'Pickup',
+                      address: mp.pickupLocation?.address ?? l10n.pickup,
                       onEdit: () => _editLocation(_BookingStep.pickup),
                     ),
                     if (mp.stops.isNotEmpty)
@@ -1098,8 +1161,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                               icon: Icons.circle,
                               color: const Color(0xFFFF9800),
                               address:
-                                  stop['address'] as String? ?? 'Stop ${i + 1}',
-                              label: 'Stop ${i + 1}',
+                                  stop['address'] as String? ??
+                                  l10n.stopNumber(i + 1),
+                              label: l10n.stopNumber(i + 1),
                               onEdit:
                                   () => _editLocation(
                                     _BookingStep.stop,
@@ -1118,7 +1182,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                     _ConfirmedChip(
                       icon: Icons.location_on,
                       color: AppColors.danger,
-                      address: mp.dropoffLocation?.address ?? 'Destination',
+                      address: mp.dropoffLocation?.address ?? l10n.destination,
                       onEdit: () => _editLocation(_BookingStep.dropoff),
                     ),
                     Align(
@@ -1130,9 +1194,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                           size: 13,
                           color: AppColors.primary,
                         ),
-                        label: const Text(
-                          'Add stop',
-                          style: TextStyle(
+                        label: Text(
+                          l10n.addStop,
+                          style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 12,
                           ),
@@ -1153,9 +1217,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Select Ride Class',
-                    style: TextStyle(
+                  Text(
+                    l10n.selectRideClass,
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -1190,7 +1254,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                           ),
                         const SizedBox(width: 4),
                         Text(
-                          '${selOption.name} • ${selOption.capacity}',
+                          '${_rideOptionName(selOption, l10n)} • ${_rideOptionCapacity(selOption, l10n)}',
                           style: const TextStyle(
                             color: AppColors.primary,
                             fontSize: 11,
@@ -1216,6 +1280,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                           final isSelected = ride.id == _selectedCarType;
                           final farePreview =
                               (base + extra) * ride.priceMultiplier;
+                          final badgeText = _rideOptionBadge(ride, l10n);
                           return GestureDetector(
                             onTap:
                                 () => setState(
@@ -1280,7 +1345,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                                         FittedBox(
                                           fit: BoxFit.scaleDown,
                                           child: Text(
-                                            ride.name,
+                                            _rideOptionName(ride, l10n),
                                             style: TextStyle(
                                               color:
                                                   isSelected
@@ -1311,7 +1376,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                                       ],
                                     ),
                                   ),
-                                  if (ride.badge != null)
+                                  if (badgeText != null)
                                     Positioned(
                                       top: -3,
                                       right: 0,
@@ -1330,7 +1395,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                                               BorderRadius.circular(4),
                                         ),
                                         child: Text(
-                                          ride.badge!,
+                                          badgeText,
                                           style: TextStyle(
                                             color:
                                                 ride.badgeColor != null
@@ -1378,14 +1443,14 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                         children: [
                           Text(
                             '${mp.estimatedDistance.toStringAsFixed(1)} km  •  ${mp.estimatedDuration} min',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
                           ),
-                          const Text(
-                            'Cash on Arrival',
-                            style: TextStyle(
+                          Text(
+                            l10n.cashOnArrival,
+                            style: const TextStyle(
                               fontSize: 12,
                               color: AppColors.textSecondary,
                             ),
@@ -1407,7 +1472,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
               // CTA button
               _PrimaryButton(
                 label:
-                    hasLocs ? 'REQUEST PRO RIDE' : 'SET PICKUP & DESTINATION',
+                    hasLocs
+                        ? l10n.requestRideUpper
+                        : l10n.setPickupAndDestinationUpper,
                 enabled: hasLocs,
                 onPressed: () => _requestRide(context),
               ),
@@ -1421,6 +1488,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
 
   // ── Request ride ───────────────────────────────────────────────────
   Future<void> _requestRide(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     final networkProvider = Provider.of<NetworkConnectivityProvider>(
       context,
       listen: false,
@@ -1428,15 +1496,11 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
     if (!networkProvider.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Row(
+          content: Row(
             children: [
-              Icon(Icons.wifi_off, color: Colors.white),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'No internet connection. Please connect to internet to request a ride.',
-                ),
-              ),
+              const Icon(Icons.wifi_off, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(child: Text(l10n.noInternetRequestRide)),
             ],
           ),
           backgroundColor: Colors.red.shade800,
@@ -1470,14 +1534,14 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                       width: 1,
                     ),
                   ),
-                  child: const Column(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(color: AppColors.primary),
-                      SizedBox(height: 18),
+                      const CircularProgressIndicator(color: AppColors.primary),
+                      const SizedBox(height: 18),
                       Text(
-                        'Creating trip...',
-                        style: TextStyle(
+                        l10n.creatingTrip,
+                        style: const TextStyle(
                           color: AppColors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -1593,17 +1657,17 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Row(
+                        Row(
                           children: [
-                            Icon(
+                            const Icon(
                               Icons.error_outline,
                               color: AppColors.danger,
                               size: 22,
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Text(
-                              'Trip Error',
-                              style: TextStyle(
+                              l10n.tripError,
+                              style: const TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
@@ -1613,7 +1677,7 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Failed to create trip: $e',
+                          l10n.failedToCreateTrip('$e'),
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 13,
@@ -1625,9 +1689,9 @@ class _TripRequestScreenProState extends State<TripRequestScreenPro>
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: () => Navigator.of(context).pop(),
-                            child: const Text(
-                              'OK',
-                              style: TextStyle(
+                            child: Text(
+                              l10n.ok,
+                              style: const TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                               ),

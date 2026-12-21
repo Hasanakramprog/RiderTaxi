@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
@@ -80,7 +81,7 @@ class _RegisterScreenState extends State<RegisterScreen>
 
     if (_passwordController.text != _confirmPasswordController.text) {
       setState(() {
-        _errorMessage = 'Passwords do not match';
+        _errorMessage = AppLocalizations.of(context).passwordsDoNotMatch;
       });
       return;
     }
@@ -99,24 +100,26 @@ class _RegisterScreenState extends State<RegisterScreen>
       // Update display name after registration
       await userCredential.user?.updateDisplayName(_nameController.text.trim());
     } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _isLoading = false;
         if (e is FirebaseAuthException) {
           switch (e.code) {
             case 'email-already-in-use':
-              _errorMessage = 'An account already exists with this email';
+              _errorMessage = l10n.errEmailInUse;
               break;
             case 'invalid-email':
-              _errorMessage = 'Invalid email address';
+              _errorMessage = l10n.errInvalidEmail;
               break;
             case 'weak-password':
-              _errorMessage = 'Password is too weak';
+              _errorMessage = l10n.errWeakPassword;
               break;
             default:
-              _errorMessage = 'Registration failed. Please try again';
+              _errorMessage = l10n.errRegistrationFailed;
           }
         } else {
-          _errorMessage = 'An error occurred. Please try again';
+          _errorMessage = l10n.errGeneric;
         }
       });
     }
@@ -165,23 +168,26 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Widget _buildLogo() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Image.asset('assets/logo_full.png', height: 120),
         const SizedBox(height: 20),
-        const Text(
-          'CREATE ACCOUNT',
-          style: TextStyle(
-            fontSize: 28,
+        Text(
+          l10n.createAccount,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 26,
             fontWeight: FontWeight.w900,
             color: AppColors.textPrimary,
-            letterSpacing: 2,
+            letterSpacing: 1.5,
           ),
         ),
         const SizedBox(height: 8),
         Text(
-          'Join us for a better ride',
-          style: TextStyle(
+          l10n.joinUsForBetterRide,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
             fontSize: 14,
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
@@ -192,6 +198,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Widget _buildRegisterForm() {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -213,11 +220,11 @@ class _RegisterScreenState extends State<RegisterScreen>
             // Name Field
             _buildTextField(
               controller: _nameController,
-              label: 'Full Name',
+              label: l10n.fullName,
               icon: Icons.person_outlined,
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter your name';
+                  return l10n.enterYourName;
                 }
                 return null;
               },
@@ -228,15 +235,15 @@ class _RegisterScreenState extends State<RegisterScreen>
             // Email Field
             _buildTextField(
               controller: _emailController,
-              label: 'Email',
+              label: l10n.email,
               icon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter your email';
+                  return l10n.enterYourEmail;
                 }
                 if (!value.contains('@')) {
-                  return 'Please enter a valid email';
+                  return l10n.enterValidEmail;
                 }
                 return null;
               },
@@ -247,7 +254,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             // Password Field
             _buildTextField(
               controller: _passwordController,
-              label: 'Password',
+              label: l10n.password,
               icon: Icons.lock_outlined,
               obscureText: _obscurePassword,
               suffixIcon: IconButton(
@@ -265,10 +272,10 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter a password';
+                  return l10n.enterPassword;
                 }
                 if (value.length < 6) {
-                  return 'Password must be at least 6 characters';
+                  return l10n.passwordMinLength;
                 }
                 return null;
               },
@@ -279,7 +286,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             // Confirm Password Field
             _buildTextField(
               controller: _confirmPasswordController,
-              label: 'Confirm Password',
+              label: l10n.confirmPassword,
               icon: Icons.lock_outlined,
               obscureText: _obscureConfirmPassword,
               suffixIcon: IconButton(
@@ -297,7 +304,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please confirm your password';
+                  return l10n.confirmYourPassword;
                 }
                 return null;
               },
@@ -423,9 +430,9 @@ class _RegisterScreenState extends State<RegisterScreen>
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                  : const Text(
-                    'CREATE ACCOUNT',
-                    style: TextStyle(
+                  : Text(
+                    AppLocalizations.of(context).createAccount,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.5,
@@ -438,18 +445,19 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Widget _buildLoginLink() {
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Already have an account? ',
+          l10n.alreadyHaveAccount,
           style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
         GestureDetector(
           onTap: widget.showLoginScreen,
-          child: const Text(
-            'Sign In',
-            style: TextStyle(
+          child: Text(
+            l10n.signInTitle,
+            style: const TextStyle(
               color: AppColors.primary,
               fontSize: 14,
               fontWeight: FontWeight.bold,

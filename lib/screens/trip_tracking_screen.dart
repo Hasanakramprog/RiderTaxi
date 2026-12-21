@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import '../providers/firestore_provider.dart';
@@ -440,25 +441,26 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   }
 
   String _getTitleForStatus() {
+    final l10n = AppLocalizations.of(context);
     switch (_tripStatus) {
       case 'searching':
-        return 'Finding Drivers';
+        return l10n.trackingFindingDrivers;
       case 'driver_notified':
-        return 'Driver Requested';
+        return l10n.trackingDriverRequested;
       case 'driver_accepted':
-        return 'Driver on the Way';
+        return l10n.trackingDriverOnWay;
       case 'driver_arrived':
-        return 'Driver Has Arrived';
+        return l10n.trackingDriverArrived;
       case 'in_progress':
-        return 'Trip in Progress';
+        return l10n.trackingTripInProgress;
       case 'completed':
-        return 'Trip Completed';
+        return l10n.trackingTripCompleted;
       case 'cancelled':
-        return 'Trip Cancelled';
+        return l10n.trackingTripCancelled;
       case 'no_drivers_available':
-        return 'No Drivers Available';
+        return l10n.trackingNoDrivers;
       default:
-        return 'Trip Status';
+        return l10n.trackingTripStatus;
     }
   }
 
@@ -508,7 +510,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
         return _buildNoDriversPanel();
       default:
         return _buildSheetWrapper(
-          child: _buildLoadingContent('Loading trip information...'),
+          child: _buildLoadingContent(
+            AppLocalizations.of(context).loadingTripInfo,
+          ),
         );
     }
   }
@@ -536,24 +540,26 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.cancel_outlined, color: _kRed, size: 22),
-                          SizedBox(width: 10),
-                          Text(
-                            'Cancel Trip?',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                          const Icon(Icons.cancel_outlined, color: _kRed, size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context).cancelTripTitle,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'Are you sure you want to cancel your trip request?',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).cancelTripRequestConfirm,
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 14,
                           height: 1.5,
@@ -576,9 +582,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
-                          child: const Text(
-                            'Yes, Cancel',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          child: Text(
+                            AppLocalizations.of(context).yesCancel,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -594,9 +600,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
-                          child: const Text(
-                            'Keep Trip',
-                            style: TextStyle(color: AppColors.textSecondary),
+                          child: Text(
+                            AppLocalizations.of(context).keepTrip,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -1348,28 +1356,30 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.search_off_rounded,
                             color: _kOrange,
                             size: 22,
                           ),
-                          SizedBox(width: 10),
-                          Text(
-                            'No Drivers Available',
-                            style: TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              AppLocalizations.of(context).trackingNoDrivers,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const Text(
-                        'We couldn\'t find any available drivers in your area. Would you like to try again?',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).noDriversDialogBody,
+                        style: const TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 14,
                           height: 1.5,
@@ -1400,9 +1410,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
-                          child: const Text(
-                            'TRY AGAIN',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          child: Text(
+                            AppLocalizations.of(context).tryAgainUpper,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -1421,9 +1431,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             ),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                           ),
-                          child: const Text(
-                            'CANCEL',
-                            style: TextStyle(color: AppColors.textSecondary),
+                          child: Text(
+                            AppLocalizations.of(context).cancelUpper,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ),
                       ),
@@ -1532,9 +1544,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                       ).createShader(bounds),
                   child: child,
                 ),
-            child: const Text(
-              'Finding Your Driver',
-              style: TextStyle(
+            child: Text(
+              AppLocalizations.of(context).findingYourDriver,
+              style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -1545,9 +1557,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           const SizedBox(height: 8),
           Text(
             ((_tripData?['searchAttempts'] as num?) ?? 0) > 3
-                ? 'Taking a bit longer than usual...'
-                : 'Scanning nearby drivers in your area',
-            style: TextStyle(
+                ? AppLocalizations.of(context).takingLongerThanUsual
+                : AppLocalizations.of(context).scanningNearbyDrivers,
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
             ),
@@ -1600,9 +1612,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             ],
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Awaiting Driver Confirmation',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).awaitingDriverConfirmation,
+            style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -1610,8 +1622,8 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Your request has been sent. Waiting for a driver to accept...',
-            style: TextStyle(
+            AppLocalizations.of(context).requestSentWaiting,
+            style: const TextStyle(
               color: AppColors.textSecondary,
               fontSize: 13,
               height: 1.5,
@@ -1651,21 +1663,24 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Driver on the Way!',
-                      style: TextStyle(
+                      AppLocalizations.of(context).driverOnTheWayTitle,
+                      style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'Your ride is confirmed',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      AppLocalizations.of(context).yourRideIsConfirmed,
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -1690,9 +1705,12 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                         fontSize: 13,
                       ),
                     ),
-                    const Text(
-                      'ETA',
-                      style: TextStyle(color: AppColors.textMuted, fontSize: 9),
+                    Text(
+                      AppLocalizations.of(context).etaShort,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 9,
+                      ),
                     ),
                   ],
                 ),
@@ -1744,18 +1762,21 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Your Driver Has Arrived!',
-                  style: TextStyle(
+                Text(
+                  AppLocalizations.of(context).yourDriverHasArrived,
+                  style: const TextStyle(
                     color: _kGreen,
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
-                  'Please head to your pickup point',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                Text(
+                  AppLocalizations.of(context).headToPickupPoint,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -1826,9 +1847,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Trip in Progress',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).trackingTripInProgress,
+                      style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -1855,7 +1876,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               Expanded(
                 child: _TripStatTile(
                   icon: Icons.straighten,
-                  label: 'Distance',
+                  label: AppLocalizations.of(context).distance,
                   value: '${distanceRemaining.toStringAsFixed(1)} km',
                 ),
               ),
@@ -1863,7 +1884,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               Expanded(
                 child: _TripStatTile(
                   icon: Icons.schedule,
-                  label: 'Time',
+                  label: AppLocalizations.of(context).time,
                   value: '$timeRemaining min',
                 ),
               ),
@@ -1871,7 +1892,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               Expanded(
                 child: _TripStatTile(
                   icon: Icons.payments_outlined,
-                  label: 'Fare',
+                  label: AppLocalizations.of(context).fare,
                   value: '\$${fare.toStringAsFixed(2)}',
                   valueColor: _kGold,
                 ),
@@ -1965,8 +1986,8 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                       child: Column(
                         children: [
                           Text(
-                            'Total Fare',
-                            style: TextStyle(
+                            AppLocalizations.of(context).totalFare,
+                            style: const TextStyle(
                               color: AppColors.textSecondary,
                               fontSize: 13,
                             ),
@@ -1991,12 +2012,12 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                             children: [
                               _TripStatTile(
                                 icon: Icons.straighten,
-                                label: 'Distance',
+                                label: AppLocalizations.of(context).distance,
                                 value: '$distance km',
                               ),
                               _TripStatTile(
                                 icon: Icons.schedule,
-                                label: 'Duration',
+                                label: AppLocalizations.of(context).duration,
                                 value: duration,
                               ),
                             ],
@@ -2021,9 +2042,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          child: const Text(
-                            'RATE YOUR TRIP  ⭐',
-                            style: TextStyle(
+                          child: Text(
+                            AppLocalizations.of(context).rateYourTripUpper,
+                            style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                               letterSpacing: 0.8,
@@ -2045,9 +2066,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
-                              'Your rating: ',
-                              style: TextStyle(
+                            Text(
+                              AppLocalizations.of(context).yourRatingPrefix,
+                              style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13,
                               ),
@@ -2080,9 +2101,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                           ),
                         );
                       },
-                      child: const Text(
-                        'BACK TO HOME',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context).backToHomeUpper,
+                        style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 13,
                           letterSpacing: 0.5,
@@ -2100,9 +2121,10 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   }
 
   Widget _buildCancelledPanel() {
+    final l10n = AppLocalizations.of(context);
     final cancelledBy = _tripData?['cancelledBy'] ?? 'unknown';
     final cancelledReason =
-        _tripData?['cancellationReason'] ?? 'No reason provided';
+        _tripData?['cancellationReason'] ?? l10n.noReasonProvided;
 
     return _buildSheetWrapper(
       child: Column(
@@ -2124,8 +2146,8 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                 const SizedBox(height: 10),
                 Text(
                   cancelledBy == 'user'
-                      ? 'You cancelled this trip'
-                      : 'Trip was cancelled',
+                      ? l10n.youCancelledTrip
+                      : l10n.tripWasCancelled,
                   style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 18,
@@ -2135,7 +2157,10 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                 const SizedBox(height: 6),
                 Text(
                   cancelledReason,
-                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -2154,9 +2179,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
-                'REQUEST NEW RIDE',
-                style: TextStyle(
+              child: Text(
+                l10n.requestNewRideUpper,
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                   letterSpacing: 0.8,
@@ -2170,6 +2195,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   }
 
   Widget _buildNoDriversPanel() {
+    final l10n = AppLocalizations.of(context);
     return _buildSheetWrapper(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -2184,22 +2210,25 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: _kOrange.withOpacity(0.3)),
             ),
-            child: const Column(
+            child: Column(
               children: [
-                Icon(Icons.search_off_rounded, color: _kOrange, size: 48),
-                SizedBox(height: 10),
+                const Icon(Icons.search_off_rounded, color: _kOrange, size: 48),
+                const SizedBox(height: 10),
                 Text(
-                  'No Drivers Available',
-                  style: TextStyle(
+                  l10n.trackingNoDrivers,
+                  style: const TextStyle(
                     color: AppColors.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: 6),
+                const SizedBox(height: 6),
                 Text(
-                  'We couldn\'t find drivers in your area right now.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                  l10n.noDriversInAreaNow,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 12,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -2228,9 +2257,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
-                'TRY AGAIN',
-                style: TextStyle(
+              child: Text(
+                l10n.tryAgainUpper,
+                style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                   letterSpacing: 0.8,
@@ -2241,9 +2270,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
           const SizedBox(height: 10),
           TextButton(
             onPressed: _navigateHome,
-            child: const Text(
-              'Back to Home',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+            child: Text(
+              l10n.backToHome,
+              style: const TextStyle(color: AppColors.textMuted, fontSize: 13),
             ),
           ),
         ],
@@ -2399,9 +2428,9 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
       child: OutlinedButton.icon(
         onPressed: _showCancelTripDialog,
         icon: const Icon(Icons.close_rounded, size: 16, color: _kRed),
-        label: const Text(
-          'CANCEL REQUEST',
-          style: TextStyle(
+        label: Text(
+          AppLocalizations.of(context).cancelRequestUpper,
+          style: const TextStyle(
             color: _kRed,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.5,
@@ -2488,18 +2517,18 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                               ),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'Rate Your Trip',
-                              style: TextStyle(
+                            Text(
+                              AppLocalizations.of(context).rateYourTripTitle,
+                              style: const TextStyle(
                                 color: AppColors.textPrimary,
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             const SizedBox(height: 6),
-                            const Text(
-                              'How was your ride experience?',
-                              style: TextStyle(
+                            Text(
+                              AppLocalizations.of(context).howWasYourRide,
+                              style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13,
                               ),
@@ -2546,9 +2575,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                                         vertical: 12,
                                       ),
                                     ),
-                                    child: const Text(
-                                      'Skip',
-                                      style: TextStyle(color: AppColors.textSecondary),
+                                    child: Text(
+                                      AppLocalizations.of(context).skip,
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondary,
+                                      ),
                                     ),
                                   ),
                                 ),

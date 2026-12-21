@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 /// Single source of truth for car types.
 /// ⚠️ These ids are also used by:
@@ -67,6 +68,36 @@ class CarType {
       priceMultiplier: 2.0,
     ),
   ];
+
+  /// Returns the localized display name while keeping Firestore [id] unchanged.
+  String localizedName(AppLocalizations l10n) {
+    switch (id) {
+      case bike:
+        return l10n.carBike;
+      case standard:
+        return l10n.carStandard;
+      case female:
+        return l10n.carFemale;
+      case xl:
+        return l10n.carXl;
+      case vip:
+        return l10n.carVip;
+      default:
+        return name;
+    }
+  }
+
+  /// Returns the localized seat capacity label.
+  String localizedCapacity(AppLocalizations l10n) {
+    switch (id) {
+      case bike:
+        return l10n.seatOne;
+      case xl:
+        return l10n.seatsSix;
+      default:
+        return l10n.seatsFour;
+    }
+  }
 
   /// Returns the matching CarType, or [standard] if the id is unknown.
   static CarType byId(String? id) =>

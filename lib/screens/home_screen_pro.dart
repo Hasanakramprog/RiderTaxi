@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_colors.dart';
+import 'settings_screen.dart';
 import 'trip_request_screen_pro.dart';
 import 'trip_history_screen_pro.dart';
 import 'dart:math' as math;
@@ -189,6 +191,7 @@ class _HomeScreenProState extends State<HomeScreenPro>
 
   // ── Greeting + headline ──────────────────────────────────────────────────
   Widget _buildHeroSection() {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
       child: Column(
@@ -199,7 +202,7 @@ class _HomeScreenProState extends State<HomeScreenPro>
               Icon(_getTimeBasedIcon(), color: AppColors.primary, size: 22),
               const SizedBox(width: 10),
               Text(
-                _getGreeting(),
+                _getGreeting(l10n),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontSize: 16,
@@ -209,21 +212,21 @@ class _HomeScreenProState extends State<HomeScreenPro>
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Where to?',
-            style: TextStyle(
+          Text(
+            l10n.whereTo,
+            style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 40,
+              fontSize: 36,
               fontWeight: FontWeight.w800,
               height: 1.15,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Professional rides at your service',
-            style: TextStyle(
+          Text(
+            l10n.professionalRidesAtYourService,
+            style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: FontWeight.w400,
             ),
           ),
@@ -234,17 +237,18 @@ class _HomeScreenProState extends State<HomeScreenPro>
 
   // ── Stat cards ───────────────────────────────────────────────────────────
   Widget _buildQuickStats() {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Row(
         children: [
           Expanded(
-            child: _buildStatCard('24/7', 'Available', Icons.access_time),
+            child: _buildStatCard('24/7', l10n.statAvailable, Icons.access_time),
           ),
           const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('5.0', 'Rated', Icons.star_rounded)),
+          Expanded(child: _buildStatCard('5.0', l10n.statRated, Icons.star_rounded)),
           const SizedBox(width: 12),
-          Expanded(child: _buildStatCard('Fast', 'Service', Icons.speed)),
+          Expanded(child: _buildStatCard(l10n.statFast, l10n.statService, Icons.speed)),
         ],
       ),
     );
@@ -377,29 +381,34 @@ class _HomeScreenProState extends State<HomeScreenPro>
                           ),
                         ),
                         const SizedBox(width: 18),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'BOOK A RIDE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 2,
+                        Flexible(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  AppLocalizations.of(context).bookARide,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.2,
+                                  ),
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tap to get started',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.85),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
+                              const SizedBox(height: 4),
+                              Text(
+                                AppLocalizations.of(context).tapToGetStarted,
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.85),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -415,14 +424,15 @@ class _HomeScreenProState extends State<HomeScreenPro>
 
   // ── Quick Actions: Hotels / Restaurants / Shopping / Tourism ─────────────
   Widget _buildQuickActions(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Quick Actions',
-            style: TextStyle(
+          Text(
+            l10n.quickActions,
+            style: const TextStyle(
               color: AppColors.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -434,18 +444,18 @@ class _HomeScreenProState extends State<HomeScreenPro>
               Expanded(
                 child: _buildActionCard(
                   icon: Icons.bed_outlined,
-                  title: 'Hotels',
-                  subtitle: 'Find stays',
-                  onTap: () => _showComingSoon(context, 'Hotels'),
+                  title: l10n.hotels,
+                  subtitle: l10n.findStays,
+                  onTap: () => _showComingSoon(context, l10n.hotels),
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _buildActionCard(
                   icon: Icons.restaurant_rounded,
-                  title: 'Restaurants',
-                  subtitle: 'Dining spots',
-                  onTap: () => _showComingSoon(context, 'Restaurants'),
+                  title: l10n.restaurants,
+                  subtitle: l10n.diningSpots,
+                  onTap: () => _showComingSoon(context, l10n.restaurants),
                 ),
               ),
             ],
@@ -456,18 +466,18 @@ class _HomeScreenProState extends State<HomeScreenPro>
               Expanded(
                 child: _buildActionCard(
                   icon: Icons.shopping_bag_outlined,
-                  title: 'Shopping',
-                  subtitle: 'Malls & stores',
-                  onTap: () => _showComingSoon(context, 'Shopping'),
+                  title: l10n.shopping,
+                  subtitle: l10n.mallsAndStores,
+                  onTap: () => _showComingSoon(context, l10n.shopping),
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _buildActionCard(
                   icon: Icons.public_rounded,
-                  title: 'Tourism',
-                  subtitle: 'Places to see',
-                  onTap: () => _showComingSoon(context, 'Tourism'),
+                  title: l10n.tourism,
+                  subtitle: l10n.placesToSee,
+                  onTap: () => _showComingSoon(context, l10n.tourism),
                 ),
               ),
             ],
@@ -540,9 +550,10 @@ class _HomeScreenProState extends State<HomeScreenPro>
   }
 
   void _showComingSoon(BuildContext context, String name) {
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$name is coming soon'),
+        content: Text(l10n.comingSoon(name)),
         backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -552,6 +563,7 @@ class _HomeScreenProState extends State<HomeScreenPro>
 
   // ── Footer ───────────────────────────────────────────────────────────────
   Widget _buildFooter() {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
       child: Column(
@@ -565,9 +577,9 @@ class _HomeScreenProState extends State<HomeScreenPro>
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'All Rights Reserved • v1.0.0',
-            style: TextStyle(
+          Text(
+            l10n.allRightsReservedVersion,
+            style: const TextStyle(
               color: AppColors.textMuted,
               fontSize: 10,
               letterSpacing: 0.5,
@@ -578,8 +590,9 @@ class _HomeScreenProState extends State<HomeScreenPro>
     );
   }
 
-  // ── Profile sheet (also hosts Trip History, which used to be a card) ─────
+  // ── Profile sheet (hosts Trip History, Settings / Language, and Sign Out) ─
   void _showProfile(BuildContext context, AuthProvider authProvider) {
+    final l10n = AppLocalizations.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -623,7 +636,7 @@ class _HomeScreenProState extends State<HomeScreenPro>
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      authProvider.user?.email ?? 'Guest User',
+                      authProvider.user?.email ?? l10n.guestUser,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 20,
@@ -640,9 +653,9 @@ class _HomeScreenProState extends State<HomeScreenPro>
                         color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
-                        'PREMIUM MEMBER',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.premiumMember,
+                        style: const TextStyle(
                           color: AppColors.primary,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -664,9 +677,36 @@ class _HomeScreenProState extends State<HomeScreenPro>
                           );
                         },
                         icon: const Icon(Icons.history_rounded),
-                        label: const Text(
-                          'TRIP HISTORY',
-                          style: TextStyle(
+                        label: Text(
+                          l10n.tripHistoryUpper,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const SettingsScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.settings_outlined),
+                        label: Text(
+                          l10n.settingsUpper,
+                          style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1,
@@ -690,9 +730,9 @@ class _HomeScreenProState extends State<HomeScreenPro>
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                         ),
-                        child: const Text(
-                          'SIGN OUT',
-                          style: TextStyle(
+                        child: Text(
+                          l10n.signOutUpper,
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1,
@@ -708,11 +748,11 @@ class _HomeScreenProState extends State<HomeScreenPro>
     );
   }
 
-  String _getGreeting() {
+  String _getGreeting(AppLocalizations l10n) {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    return 'Good Evening';
+    if (hour < 12) return l10n.goodMorning;
+    if (hour < 17) return l10n.goodAfternoon;
+    return l10n.goodEvening;
   }
 
   IconData _getTimeBasedIcon() {

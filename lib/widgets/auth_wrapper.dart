@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 import 'package:taxi_auth_app/providers/auth_provider.dart';
+import 'package:taxi_auth_app/providers/locale_provider.dart';
 import 'package:taxi_auth_app/screens/home_screen_pro.dart';
 import 'package:taxi_auth_app/screens/login_screen_pro.dart';
 import 'package:taxi_auth_app/screens/register_screen_pro.dart';
@@ -106,8 +108,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
     if (authProvider.isAuthenticated) {
       final currentUserId = authProvider.user?.uid;
       
-      // Initialize user data
+      // Initialize user data & sync preferred language to Firestore
       firestoreProvider.initializeUserData();
+      Provider.of<LocaleProvider>(
+        context,
+        listen: false,
+      ).syncLocaleToUserProfile();
       
       // Check for active trips if we have a user ID
       if (currentUserId != null && !_checkingActiveTrip && !_hasCheckedForActiveTrip && _activeTripId == null) {
@@ -136,17 +142,18 @@ class _AuthWrapperState extends State<AuthWrapper> {
       
       // Show loading while checking for active trips
       if (_checkingActiveTrip) {
+        final l10n = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: AppColors.background,
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                CircularProgressIndicator(color: AppColors.primary),
-                SizedBox(height: 16),
+                const CircularProgressIndicator(color: AppColors.primary),
+                const SizedBox(height: 16),
                 Text(
-                  'Checking for active trips...',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 16),
+                  l10n.checkingActiveTrips,
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 16),
                 ),
               ],
             ),

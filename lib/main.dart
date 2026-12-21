@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:taxi_auth_app/l10n/app_localizations.dart';
 import 'package:taxi_auth_app/providers/auth_provider.dart';
+import 'package:taxi_auth_app/providers/locale_provider.dart';
 import 'package:taxi_auth_app/providers/map_provider.dart';
 import 'package:taxi_auth_app/providers/firestore_provider.dart';
 import 'package:taxi_auth_app/widgets/auth_wrapper.dart';
@@ -172,22 +174,28 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        ChangeNotifierProvider(create: (_) => LocaleProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => MapProvider()),
         ChangeNotifierProvider(create: (_) => FirestoreProvider()),
         ChangeNotifierProvider(create: (_) => NetworkConnectivityProvider()),
       ],
-      child: MaterialApp(
-        navigatorKey: navigatorKey,
-        title: 'TarikNa',
-        builder: (context, child) {
-          return NetworkConnectivityBanner(
-            child: child ?? const SizedBox.shrink(),
-          );
-        },
-        theme: AppTheme.light,
-        home: const AuthWrapper(),
-        debugShowCheckedModeBanner: false,
+      child: Consumer<LocaleProvider>(
+        builder: (context, localeProvider, _) => MaterialApp(
+          navigatorKey: navigatorKey,
+          title: 'TarikNa',
+          locale: localeProvider.locale,
+          supportedLocales: LocaleProvider.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) {
+            return NetworkConnectivityBanner(
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
+          theme: AppTheme.light,
+          home: const AuthWrapper(),
+          debugShowCheckedModeBanner: false,
+        ),
       ),
     );
   }

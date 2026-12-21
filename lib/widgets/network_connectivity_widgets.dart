@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../services/network_connectivity_service.dart';
 
 // Provider to manage network connectivity state
@@ -176,8 +177,16 @@ class _NetworkConnectivityBannerState extends State<NetworkConnectivityBanner> {
                             Expanded(
                               child: Text(
                                 isOffline
-                                    ? 'No connection. Check your internet settings.'
-                                    : 'Back online',
+                                    ? (Localizations.of<AppLocalizations>(
+                                              context,
+                                              AppLocalizations,
+                                            )?.noConnectionBanner ??
+                                        'Pas de connexion. Vérifiez votre accès Internet.')
+                                    : (Localizations.of<AppLocalizations>(
+                                              context,
+                                              AppLocalizations,
+                                            )?.backOnlineBanner ??
+                                        'Connexion rétablie'),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,
@@ -200,9 +209,13 @@ class _NetworkConnectivityBannerState extends State<NetworkConnectivityBanner> {
                                     color: Colors.white.withOpacity(0.25),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
-                                    'RETRY',
-                                    style: TextStyle(
+                                  child: Text(
+                                    Localizations.of<AppLocalizations>(
+                                          context,
+                                          AppLocalizations,
+                                        )?.retryUpper ??
+                                        'RÉESSAYER',
+                                    style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 11,
@@ -228,9 +241,13 @@ class _NetworkConnectivityBannerState extends State<NetworkConnectivityBanner> {
                                   color: Colors.white.withOpacity(0.25),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
-                                child: const Text(
-                                  'HIDE',
-                                  style: TextStyle(
+                                child: Text(
+                                  Localizations.of<AppLocalizations>(
+                                        context,
+                                        AppLocalizations,
+                                      )?.hideUpper ??
+                                      'MASQUER',
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,

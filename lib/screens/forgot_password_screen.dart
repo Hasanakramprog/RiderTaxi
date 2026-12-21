@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:taxi_auth_app/l10n/app_localizations.dart';
 import 'package:taxi_auth_app/providers/auth_provider.dart';
 import '../theme/app_colors.dart';
 
@@ -24,11 +25,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Reset Password'),
+        title: Text(l10n.resetPassword),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
@@ -36,28 +38,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: _resetSent 
-            ? _buildSuccessMessage() 
-            : _buildResetForm(authProvider),
+            ? _buildSuccessMessage(l10n) 
+            : _buildResetForm(authProvider, l10n),
       ),
     );
   }
 
-  Widget _buildSuccessMessage() {
+  Widget _buildSuccessMessage(AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const Icon(Icons.mark_email_read, size: 80, color: AppColors.success),
           const SizedBox(height: 20),
-          const Text(
-            'Password Reset Email Sent',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          Text(
+            l10n.resetEmailSent,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
           ),
           const SizedBox(height: 15),
-          const Text(
-            'Please check your email inbox and follow the instructions to reset your password.',
+          Text(
+            l10n.resetEmailSentSubtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 16, color: AppColors.textSecondary),
+            style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
           ),
           const SizedBox(height: 30),
           ElevatedButton(
@@ -66,14 +68,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Back to Login'),
+            child: Text(l10n.backToLogin),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildResetForm(AuthProvider authProvider) {
+  Widget _buildResetForm(AuthProvider authProvider, AppLocalizations l10n) {
     return Form(
       key: _formKey,
       child: Column(
@@ -82,16 +84,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           const SizedBox(height: 20),
           const Icon(Icons.lock_reset, size: 70, color: AppColors.primary),
           const SizedBox(height: 20),
-          const Text(
-            'Forgot Your Password?',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+          Text(
+            l10n.forgotYourPassword,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 15),
-          const Text(
-            'Enter your email address and we\'ll send you a link to reset your password.',
+          Text(
+            l10n.forgotPasswordSubtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
+            style: const TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 30),
           TextFormField(
@@ -99,7 +101,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             keyboardType: TextInputType.emailAddress,
             style: const TextStyle(color: AppColors.textPrimary),
             decoration: InputDecoration(
-              labelText: 'Email',
+              labelText: l10n.email,
               labelStyle: const TextStyle(color: AppColors.textSecondary),
               prefixIcon: const Icon(Icons.email, color: AppColors.primary),
               filled: true,
@@ -119,10 +121,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return 'Please enter your email';
+                return l10n.enterYourEmail;
               }
               if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                return 'Please enter a valid email';
+                return l10n.enterValidEmail;
               }
               return null;
             },
@@ -157,9 +159,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
             child: authProvider.isLoading
                 ? const CircularProgressIndicator(color: Colors.white)
-                : const Text(
-                    'Send Reset Link',
-                    style: TextStyle(fontSize: 18, color: Colors.white),
+                : Text(
+                    l10n.sendResetLink,
+                    style: const TextStyle(fontSize: 18, color: Colors.white),
                   ),
           ),
         ],

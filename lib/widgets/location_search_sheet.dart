@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' show Random;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../l10n/app_localizations.dart';
 import '../models/location_model.dart';
 import '../models/place_suggestion.dart';
 import '../services/location_service.dart';
@@ -193,11 +194,12 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
   }
 
   Future<void> _runGoogleSearch(String query) async {
+    final l10n = AppLocalizations.of(context);
+    final langCode = Localizations.localeOf(context).languageCode;
     final isNewSession = _googleSessionToken == null;
     if (isNewSession && _remainingGoogleToday <= 0) {
       setState(() {
-        _statusMessage =
-            'Daily search limit reached. Use recent places or choose on map.';
+        _statusMessage = l10n.dailySearchLimitReached;
       });
       return;
     }
@@ -215,6 +217,7 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
       query,
       sessionToken: _googleSessionToken!,
       biasCenter: widget.biasCenter,
+      languageCode: langCode,
     );
 
     // Count once per billing session (all keystrokes sharing the same
@@ -231,13 +234,14 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
       _showingGoogleResults = true;
       _remainingGoogleToday = remaining;
       if (results.isEmpty) {
-        _statusMessage = 'No matching places found. Try pinning on the map.';
+        _statusMessage = l10n.noMatchingPlaces;
       }
     });
   }
 
   Future<void> _selectSuggestion(PlaceSuggestion suggestion) async {
     if (_isResolvingSelection) return;
+    final l10n = AppLocalizations.of(context);
 
     LatLng? coords = suggestion.coordinates;
 
@@ -255,8 +259,7 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
 
     if (coords == null) {
       setState(() {
-        _statusMessage =
-            'Could not load coordinates for this place. Please try another or pin on map.';
+        _statusMessage = l10n.couldNotLoadCoords;
       });
       return;
     }
@@ -281,6 +284,7 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final query = _controller.text.trim();
     final filteredRecents = _filteredRecents;
     final sheetHeight = MediaQuery.of(context).size.height * 0.88;
@@ -450,8 +454,8 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                     _QuickActionTile(
                       icon: Icons.my_location,
                       iconColor: AppColors.primary,
-                      title: 'Use current location',
-                      subtitle: 'GPS location',
+                      title: l10n.useCurrentLocation,
+                      subtitle: l10n.gpsLocation,
                       onTap: () => Navigator.of(context).pop(
                         const LocationSearchResult(useCurrentLocation: true),
                       ),
@@ -459,8 +463,8 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                   _QuickActionTile(
                     icon: Icons.map_outlined,
                     iconColor: widget.accentColor,
-                    title: 'Choose on map',
-                    subtitle: 'Drag the pin to any exact spot',
+                    title: l10n.chooseOnMap,
+                    subtitle: l10n.dragPinExactSpot,
                     onTap: () => Navigator.of(context).pop(
                       const LocationSearchResult(chooseOnMap: true),
                     ),
@@ -468,7 +472,7 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
 
                   // Recent places (filtered locally, $0)
                   if (filteredRecents.isNotEmpty) ...[
-                    const _SectionHeader(title: 'RECENT PLACES'),
+                    _SectionHeader(title: l10n.recentPlacesHeader),
                     for (final recent in filteredRecents)
                       _SuggestionTile(
                         icon: Icons.history,
@@ -483,8 +487,8 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                   if (_remoteResults.isNotEmpty) ...[
                     _SectionHeader(
                       title: _showingGoogleResults
-                          ? 'GOOGLE RESULTS'
-                          : 'SEARCH RESULTS',
+                          ? l10n.googleResultsHeader
+                          : l10n.searchResultsHeader,
                     ),
                     for (final s in _remoteResults)
                       _SuggestionTile(
@@ -499,11 +503,11 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                         onTap: () => _selectSuggestion(s),
                       ),
                   ] else if (_hasSearchedRemote && !_isSearching) ...[
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 16, 16, 6),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
                       child: Text(
-                        'No matching places found in map directory.',
-                        style: TextStyle(
+                        l10n.noMatchingDirectory,
+                        style: const TextStyle(
                           color: AppColors.textMuted,
                           fontSize: 13,
                         ),
@@ -524,7 +528,9 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                                 color: AppColors.primary,
                               ),
                               label: Text(
-                                "Can't find it? Search with Google ($_remainingGoogleToday left today)",
+                                l10n.searchWithGoogleFallback(
+                                  _remainingGoogleToday,
+                                ),
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 13,
@@ -549,18 +555,18 @@ class _LocationSearchSheetState extends State<LocationSearchSheet> {
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppColors.border),
                               ),
-                              child: const Row(
+                              child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.info_outline,
                                     size: 18,
                                     color: AppColors.textMuted,
                                   ),
-                                  SizedBox(width: 10),
+                                  const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      'Daily Google search limit reached. Use "Choose on map" to pin any exact location.',
-                                      style: TextStyle(
+                                      l10n.dailyGoogleLimitHint,
+                                      style: const TextStyle(
                                         color: AppColors.textSecondary,
                                         fontSize: 12.5,
                                       ),

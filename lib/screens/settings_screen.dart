@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
+import '../providers/locale_provider.dart';
 import '../theme/app_colors.dart';
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({Key? key}) : super(key: key);
+  const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+    final localeProvider = Provider.of<LocaleProvider>(context);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(l10n.settings),
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
@@ -34,22 +38,28 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Account Information',
-                    style: TextStyle(
+                  Text(
+                    l10n.accountInformation,
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text('Email: ${authProvider.user?.email ?? 'Not logged in'}'),
+                  Text(
+                    l10n.emailLabel(
+                      authProvider.user?.email ?? l10n.notLoggedIn,
+                    ),
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
                 ],
               ),
             ),
           ),
-          
+
           const SizedBox(height: 20),
-          
+
           // Settings Options
           Card(
             color: AppColors.surface,
@@ -61,8 +71,24 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.notifications, color: AppColors.primary),
-                  title: const Text('Notifications'),
+                  leading: const Icon(Icons.language, color: AppColors.primary),
+                  title: Text(l10n.language),
+                  subtitle: Text(
+                    localeProvider.isFrench
+                        ? l10n.languageFrenchMorocco
+                        : l10n.languageEnglish,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => _showLanguageDialog(context, localeProvider),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.notifications,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(l10n.notifications),
                   trailing: Switch(
                     value: true,
                     onChanged: (value) {
@@ -70,31 +96,31 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                 ),
-                const Divider(),
+                const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.privacy_tip, color: AppColors.primary),
-                  title: const Text('Privacy Policy'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    _showPrivacyDialog(context);
-                  },
+                  leading: const Icon(
+                    Icons.privacy_tip,
+                    color: AppColors.primary,
+                  ),
+                  title: Text(l10n.privacyPolicy),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => _showPrivacyDialog(context),
                 ),
-                const Divider(),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.info, color: AppColors.primary),
-                  title: const Text('About'),
-                  trailing: const Icon(Icons.arrow_forward_ios),
-                  onTap: () {
-                    _showAboutDialog(context);
-                  },
+                  title: Text(l10n.about),
+                  trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                  onTap: () => _showAboutDialog(context),
                 ),
-                const Divider(),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.logout, color: AppColors.danger),
-                  title: const Text('Logout', style: TextStyle(color: AppColors.danger)),
-                  onTap: () {
-                    _showLogoutDialog(context, authProvider);
-                  },
+                  title: Text(
+                    l10n.logout,
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
+                  onTap: () => _showLogoutDialog(context, authProvider),
                 ),
               ],
             ),
@@ -104,26 +130,73 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _showLogoutDialog(BuildContext context, AuthProvider authProvider) {
+  void _showLanguageDialog(
+    BuildContext context,
+    LocaleProvider localeProvider,
+  ) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Logout'),
-          content: const Text('Are you sure you want to logout?'),
+          title: Text(l10n.chooseLanguage),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.languageFrenchMorocco),
+                trailing:
+                    localeProvider.isFrench
+                        ? const Icon(Icons.check, color: AppColors.primary)
+                        : null,
+                onTap: () async {
+                  await localeProvider.setLocale(const Locale('fr'));
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.languageEnglish),
+                trailing:
+                    !localeProvider.isFrench
+                        ? const Icon(Icons.check, color: AppColors.primary)
+                        : null,
+                onTap: () async {
+                  await localeProvider.setLocale(const Locale('en'));
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showLogoutDialog(BuildContext context, AuthProvider authProvider) {
+    final l10n = AppLocalizations.of(context);
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(l10n.logout),
+          content: Text(l10n.logoutConfirm),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () async {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
                 await authProvider.signOut();
               },
-              child: const Text('Logout', style: TextStyle(color: AppColors.danger)),
+              child: Text(
+                l10n.logout,
+                style: const TextStyle(color: AppColors.danger),
+              ),
             ),
           ],
         );
@@ -132,28 +205,27 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showAboutDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('About TarikNa'),
-          content: const Column(
+          title: Text(l10n.aboutTarikNa),
+          content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('TarikNa v1.0.0'),
-              SizedBox(height: 10),
-              Text('A modern taxi booking application built with Flutter and Firebase.'),
-              SizedBox(height: 10),
-              Text('© 2024 TarikNa. All rights reserved.'),
+              const Text('TarikNa v1.0.0'),
+              const SizedBox(height: 10),
+              Text(l10n.aboutDescription),
+              const SizedBox(height: 10),
+              Text('© ${DateTime.now().year} TarikNa.'),
             ],
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Close'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.close),
             ),
           ],
         );
@@ -162,24 +234,17 @@ class SettingsScreen extends StatelessWidget {
   }
 
   void _showPrivacyDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog(
       context: context,
-      builder: (BuildContext context) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('Privacy Policy'),
-          content: const SingleChildScrollView(
-            child: Text(
-              'This app collects and uses your location data to provide taxi services. '
-              'Your personal information is protected and not shared with third parties '
-              'without your consent. For more details, please visit our website.',
-            ),
-          ),
+          title: Text(l10n.privacyPolicy),
+          content: SingleChildScrollView(child: Text(l10n.privacyDescription)),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Close'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.close),
             ),
           ],
         );

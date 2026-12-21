@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/car_type.dart';
 import '../providers/firestore_provider.dart';
 import 'trip_tracking_screen.dart';
@@ -17,7 +18,13 @@ class TripHistoryScreen extends StatefulWidget {
 class _TripHistoryScreenState extends State<TripHistoryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final DateFormat _dateFormat = DateFormat('MMM d, yyyy • h:mm a');
+
+  DateFormat _getDateFormat(BuildContext context) {
+    final lang = Localizations.localeOf(context).languageCode;
+    return lang == 'fr'
+        ? DateFormat('d MMM yyyy • HH:mm', 'fr')
+        : DateFormat('MMM d, yyyy • h:mm a', 'en');
+  }
 
   @override
   void initState() {
@@ -33,6 +40,7 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -42,9 +50,9 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
           icon: const Icon(Icons.arrow_back, color: AppColors.primary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Trip History',
-          style: TextStyle(
+        title: Text(
+          l10n.tripHistory,
+          style: const TextStyle(
             color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 20,
@@ -60,10 +68,10 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
             fontWeight: FontWeight.bold,
             fontSize: 15,
           ),
-          tabs: const [
-            Tab(text: 'Active'),
-            Tab(text: 'Completed'),
-            Tab(text: 'Cancelled'),
+          tabs: [
+            Tab(text: l10n.tabActive),
+            Tab(text: l10n.tabCompleted),
+            Tab(text: l10n.tabCancelled),
           ],
         ),
       ),
@@ -109,8 +117,8 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Loading trips...',
-                      style: TextStyle(
+                      AppLocalizations.of(context).loadingTrips,
+                      style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 14,
                       ),
@@ -125,15 +133,15 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.error_outline,
                       size: 64,
                       color: AppColors.danger,
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Error loading trips',
-                      style: TextStyle(
+                      AppLocalizations.of(context).errorLoadingTrips,
+                      style: const TextStyle(
                         fontSize: 16,
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w500,
@@ -189,6 +197,7 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
   }
 
   Widget _buildEmptyState(String filterType) {
+    final l10n = AppLocalizations.of(context);
     IconData icon;
     String message;
     String description;
@@ -196,22 +205,22 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
     switch (filterType) {
       case 'active':
         icon = Icons.local_taxi;
-        message = 'No Active Trips';
-        description = 'Book a ride to get started!';
+        message = l10n.noActiveTrips;
+        description = l10n.noActiveTripsDesc;
         break;
       case 'completed':
         icon = Icons.done_all;
-        message = 'No Completed Trips';
-        description = 'Your trip history will appear here';
+        message = l10n.noCompletedTrips;
+        description = l10n.noCompletedTripsDesc;
         break;
       case 'cancelled':
         icon = Icons.cancel_outlined;
-        message = 'No Cancelled Trips';
-        description = 'That\'s a good thing!';
+        message = l10n.noCancelledTrips;
+        description = l10n.noCancelledTripsDesc;
         break;
       default:
         icon = Icons.history;
-        message = 'No Trips Found';
+        message = l10n.noTripsFound;
         description = '';
     }
 
@@ -306,7 +315,10 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _formatCarType(tripData['carType']),
+                              _formatCarType(
+                                tripData['carType'],
+                                AppLocalizations.of(context),
+                              ),
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -316,9 +328,9 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
                             const SizedBox(height: 4),
                             Text(
                               createdDate != null
-                                  ? _dateFormat.format(createdDate)
-                                  : 'Unknown date',
-                              style: TextStyle(
+                                  ? _getDateFormat(context).format(createdDate)
+                                  : AppLocalizations.of(context).unknownDate,
+                              style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
@@ -339,13 +351,15 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
                 _buildLocationRow(
                   Icons.radio_button_checked,
                   Colors.green,
-                  tripData['pickup']['address'] ?? 'Unknown pickup',
+                  tripData['pickup']['address'] ??
+                      AppLocalizations.of(context).unknownPickup,
                 ),
                 const SizedBox(height: 12),
                 _buildLocationRow(
                   Icons.location_on,
                   Colors.red,
-                  tripData['dropoff']['address'] ?? 'Unknown destination',
+                  tripData['dropoff']['address'] ??
+                      AppLocalizations.of(context).unknownDestination,
                 ),
 
                 const SizedBox(height: 16),
@@ -435,6 +449,7 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
   }
 
   Widget _buildStatusBadge(String status) {
+    final l10n = AppLocalizations.of(context);
     Color bgColor;
     Color textColor;
     String statusText;
@@ -443,36 +458,36 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
       case 'searching':
         bgColor = AppColors.primarySoft;
         textColor = AppColors.primary;
-        statusText = 'Searching';
+        statusText = l10n.statusSearching;
         break;
       case 'accepted':
       case 'driver_accepted':
         bgColor = AppColors.warning.withOpacity(0.12);
         textColor = AppColors.warning;
-        statusText = 'Accepted';
+        statusText = l10n.statusAccepted;
         break;
       case 'arriving':
       case 'arrived':
       case 'driver_arrived':
         bgColor = AppColors.warning.withOpacity(0.12);
         textColor = AppColors.warning;
-        statusText = 'Arriving';
+        statusText = l10n.statusArriving;
         break;
       case 'inprogress':
       case 'in_progress':
         bgColor = AppColors.primarySoft;
         textColor = AppColors.primary;
-        statusText = 'In Progress';
+        statusText = l10n.statusInProgress;
         break;
       case 'completed':
         bgColor = AppColors.success.withOpacity(0.12);
         textColor = AppColors.success;
-        statusText = 'Completed';
+        statusText = l10n.statusCompleted;
         break;
       case 'cancelled':
         bgColor = AppColors.danger.withOpacity(0.12);
         textColor = AppColors.danger;
-        statusText = 'Cancelled';
+        statusText = l10n.statusCancelled;
         break;
       default:
         bgColor = AppColors.surfaceAlt;
@@ -532,10 +547,12 @@ class _TripHistoryScreenState extends State<TripHistoryScreen>
     }
   }
 
-  String _formatCarType(String? carType) {
-    if (carType == null) return CarType.byId(CarType.defaultId).name;
+  String _formatCarType(String? carType, AppLocalizations l10n) {
+    if (carType == null) {
+      return CarType.byId(CarType.defaultId).localizedName(l10n);
+    }
     if (CarType.ids.contains(carType)) {
-      return CarType.byId(carType).name;
+      return CarType.byId(carType).localizedName(l10n);
     }
     return carType.split('_').map((word) => word.capitalize()).join(' ');
   }

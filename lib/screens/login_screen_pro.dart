@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
+import '../providers/locale_provider.dart';
 import '../theme/app_colors.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/auth_service.dart';
@@ -84,27 +87,29 @@ class _LoginScreenState extends State<LoginScreen>
         _passwordController.text.trim(),
       );
     } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() {
         _isLoading = false;
         if (e is FirebaseAuthException) {
           switch (e.code) {
             case 'user-not-found':
-              _errorMessage = 'No account found with this email';
+              _errorMessage = l10n.errUserNotFound;
               break;
             case 'wrong-password':
-              _errorMessage = 'Incorrect password';
+              _errorMessage = l10n.errWrongPassword;
               break;
             case 'invalid-email':
-              _errorMessage = 'Invalid email address';
+              _errorMessage = l10n.errInvalidEmail;
               break;
             case 'user-disabled':
-              _errorMessage = 'This account has been disabled';
+              _errorMessage = l10n.errUserDisabled;
               break;
             default:
-              _errorMessage = 'Login failed. Please try again';
+              _errorMessage = l10n.errLoginFailed;
           }
         } else {
-          _errorMessage = 'An error occurred. Please try again';
+          _errorMessage = l10n.errGeneric;
         }
       });
     }
@@ -112,40 +117,89 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    final localeProvider = Provider.of<LocaleProvider>(context);
     return Scaffold(
       body: Container(
         color: AppColors.background,
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+          child: Stack(
+            children: [
+              Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                    child: FadeTransition(
+                      opacity: _fadeAnimation,
+                      child: SlideTransition(
+                        position: _slideAnimation,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Logo Section
+                            _buildLogo(),
+
+                            const SizedBox(height: 50),
+
+                            // Login Form
+                            _buildLoginForm(),
+
+                            const SizedBox(height: 30),
+
+                            // Register Link
+                            _buildRegisterLink(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 12,
+                right: 16,
+                child: GestureDetector(
+                  onTap: () => localeProvider.toggleLanguage(),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadow,
+                          blurRadius: 8,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        // Logo Section
-                        _buildLogo(),
-
-                        const SizedBox(height: 50),
-
-                        // Login Form
-                        _buildLoginForm(),
-
-                        const SizedBox(height: 30),
-
-                        // Register Link
-                        _buildRegisterLink(),
+                        const Icon(
+                          Icons.language,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          localeProvider.isFrench ? 'FR' : 'EN',
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -153,13 +207,14 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Widget _buildLogo() {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         Image.asset('assets/logo_full.png', height: 120),
         const SizedBox(height: 24),
-        const Text(
-          'TarikNa',
-          style: TextStyle(
+        Text(
+          l10n.appName,
+          style: const TextStyle(
             fontSize: 32,
             fontWeight: FontWeight.w900,
             color: AppColors.textPrimary,
@@ -168,8 +223,8 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         const SizedBox(height: 8),
         Text(
-          'Welcome Back',
-          style: TextStyle(
+          l10n.welcomeBack,
+          style: const TextStyle(
             fontSize: 16,
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w500,
@@ -180,6 +235,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Widget _buildLoginForm() {
+    final l10n = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
@@ -201,15 +257,15 @@ class _LoginScreenState extends State<LoginScreen>
             // Email Field
             _buildTextField(
               controller: _emailController,
-              label: 'Email',
+              label: l10n.email,
               icon: Icons.email_outlined,
               keyboardType: TextInputType.emailAddress,
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter your email';
+                  return l10n.enterYourEmail;
                 }
                 if (!value.contains('@')) {
-                  return 'Please enter a valid email';
+                  return l10n.enterValidEmail;
                 }
                 return null;
               },
@@ -220,7 +276,7 @@ class _LoginScreenState extends State<LoginScreen>
             // Password Field
             _buildTextField(
               controller: _passwordController,
-              label: 'Password',
+              label: l10n.password,
               icon: Icons.lock_outlined,
               obscureText: _obscurePassword,
               suffixIcon: IconButton(
@@ -238,10 +294,10 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               validator: (value) {
                 if (value == null || value.isEmpty) {
-                  return 'Please enter your password';
+                  return l10n.enterYourPassword;
                 }
                 if (value.length < 6) {
-                  return 'Password must be at least 6 characters';
+                  return l10n.passwordMinLength;
                 }
                 return null;
               },
@@ -367,9 +423,9 @@ class _LoginScreenState extends State<LoginScreen>
                       valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
-                  : const Text(
-                    'SIGN IN',
-                    style: TextStyle(
+                  : Text(
+                    AppLocalizations.of(context).signIn,
+                    style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.5,
@@ -382,18 +438,19 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Widget _buildRegisterLink() {
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          "Don't have an account? ",
+          l10n.dontHaveAccount,
           style: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
         ),
         GestureDetector(
           onTap: widget.showRegisterScreen,
-          child: const Text(
-            'Sign Up',
-            style: TextStyle(
+          child: Text(
+            l10n.signUp,
+            style: const TextStyle(
               color: AppColors.primary,
               fontSize: 14,
               fontWeight: FontWeight.bold,

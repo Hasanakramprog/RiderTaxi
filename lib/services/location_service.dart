@@ -348,12 +348,13 @@ class LocationService {
     String query, {
     required String sessionToken,
     LatLng? biasCenter,
+    String languageCode = 'fr',
   }) async {
     final normalized = query.trim().toLowerCase();
     if (normalized.length < 3 || _googleApiKey.isEmpty) return [];
 
     final cacheKey =
-        '$normalized|${biasCenter?.latitude.toStringAsFixed(2) ?? ''},${biasCenter?.longitude.toStringAsFixed(2) ?? ''}';
+        '$normalized|$languageCode|${biasCenter?.latitude.toStringAsFixed(2) ?? ''},${biasCenter?.longitude.toStringAsFixed(2) ?? ''}';
     if (_googleAutocompleteCache.containsKey(cacheKey)) {
       return _googleAutocompleteCache[cacheKey]!;
     }
@@ -366,6 +367,7 @@ class LocationService {
       final body = <String, dynamic>{
         'input': query.trim(),
         'sessionToken': sessionToken,
+        'languageCode': languageCode,
         'includedRegionCodes': [AppConfig.searchCountryCode.toUpperCase()],
       };
       if (biasCenter != null) {
