@@ -238,22 +238,14 @@ class _MapWidgetState extends State<MapWidget> {
 
           _currentTripStatus = (tripData['status'] as String?) ?? '';
 
-          // Extract pickup & dropoff pins directly from trip doc
+          // Extract pickup & dropoff coordinates directly from trip doc
+          // (kept in memory for live ETA/distance & camera framing — no extra green pin)
           final pickupLatLng = _extractLatLng(tripData['pickup']);
           final dropoffLatLng = _extractLatLng(tripData['dropoff']);
           final mapProvider = Provider.of<MapProvider>(context, listen: false);
 
           if (pickupLatLng != null && _tripPickupLatLng == null) {
             _tripPickupLatLng = pickupLatLng;
-            mapProvider.addTripMarker(
-              Marker(
-                markerId: const MarkerId('trip_pickup'),
-                position: pickupLatLng,
-                icon: BitmapDescriptor.defaultMarkerWithHue(
-                  BitmapDescriptor.hueGreen,
-                ),
-              ),
-            );
           }
           if (dropoffLatLng != null && _tripDropoffLatLng == null) {
             _tripDropoffLatLng = dropoffLatLng;
@@ -361,25 +353,13 @@ class _MapWidgetState extends State<MapWidget> {
     _lastDriverPosition = driverPosition;
     _refreshDriverMarkerOnMap(driverPosition, driverName: driverName);
 
-    // Zero-cost live distance, ETA, and dashed approach line ($0.00 Google APIs)
+    // Zero-cost live distance & ETA ($0.00 Google APIs; no straight approach line)
     final target = _activeTargetLatLng();
     if (target != null) {
       final straightKm = _haversineKm(driverPosition, target);
       final roadKm = straightKm * 1.30; // urban road factor
       final int etaMin =
           straightKm < 0.12 ? 0 : max(1, (roadKm / 28.0 * 60.0).round());
-
-      setState(() {
-        _polylines = {
-          Polyline(
-            polylineId: const PolylineId('driver_approach_line'),
-            points: [driverPosition, target],
-            color: AppColors.primary,
-            width: 4,
-            patterns: [PatternItem.dash(18), PatternItem.gap(10)],
-          ),
-        };
-      });
 
       widget.onDriverMetricsUpdated?.call(
         DriverLiveMetrics(
