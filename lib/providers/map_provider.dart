@@ -1104,6 +1104,14 @@ class MapProvider extends ChangeNotifier {
     _safeNotifyListeners();
   }
 
+  void removeTripMarker(String markerId) {
+    final before = _tripMarkers.length;
+    _tripMarkers.removeWhere((m) => m.markerId.value == markerId);
+    if (_tripMarkers.length != before) {
+      _safeNotifyListeners();
+    }
+  }
+
   void clearTripMarkers() {
     _tripMarkers.clear();
     _safeNotifyListeners();

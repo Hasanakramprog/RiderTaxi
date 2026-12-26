@@ -238,14 +238,14 @@ class _MapWidgetState extends State<MapWidget> {
 
           _currentTripStatus = (tripData['status'] as String?) ?? '';
 
-          // Extract pickup & dropoff coordinates directly from trip doc
-          // (kept in memory for live ETA/distance & camera framing — no extra green pin)
+          // Extract pickup & dropoff pins directly from trip doc
           final pickupLatLng = _extractLatLng(tripData['pickup']);
           final dropoffLatLng = _extractLatLng(tripData['dropoff']);
           final mapProvider = Provider.of<MapProvider>(context, listen: false);
 
-          if (pickupLatLng != null && _tripPickupLatLng == null) {
+          if (pickupLatLng != null) {
             _tripPickupLatLng = pickupLatLng;
+            _syncPickupPinVisibility(mapProvider);
           }
           if (dropoffLatLng != null && _tripDropoffLatLng == null) {
             _tripDropoffLatLng = dropoffLatLng;
@@ -352,8 +352,9 @@ class _MapWidgetState extends State<MapWidget> {
 
     _lastDriverPosition = driverPosition;
     _refreshDriverMarkerOnMap(driverPosition, driverName: driverName);
+    _syncPickupPinVisibility(Provider.of<MapProvider>(context, listen: false));
 
-    // Zero-cost live distance & ETA ($0.00 Google APIs; no straight approach line)
+    // Zero-cost live distance & ETA ($0.00 Google APIs; no straight line drawn)
     final target = _activeTargetLatLng();
     if (target != null) {
       final straightKm = _haversineKm(driverPosition, target);
@@ -378,6 +379,33 @@ class _MapWidgetState extends State<MapWidget> {
       }
     } else if (widget.followDriver) {
       _animateFollowDriver(driverPosition);
+    }
+  }
+
+  /// Hides the green pickup pin once the trip is in progress or when the
+  /// driver's car overlaps pickup (< 50 m) so no green pin sits under the car.
+  void _syncPickupPinVisibility(MapProvider mapProvider) {
+    final pickup = _tripPickupLatLng;
+    if (pickup == null) return;
+
+    final bool driverOverlapsPickup =
+        _lastDriverPosition != null &&
+        _haversineKm(_lastDriverPosition!, pickup) < 0.05;
+    final bool hidePickup =
+        _currentTripStatus == 'in_progress' || driverOverlapsPickup;
+
+    if (hidePickup) {
+      mapProvider.removeTripMarker('trip_pickup');
+    } else {
+      mapProvider.addTripMarker(
+        Marker(
+          markerId: const MarkerId('trip_pickup'),
+          position: pickup,
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
+        ),
+      );
     }
   }
 
