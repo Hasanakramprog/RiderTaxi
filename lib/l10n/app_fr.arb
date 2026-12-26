@@ -255,5 +255,9 @@
   "calculating": "calcul en cours...",
   "tripsCount": "{count} courses",
   "timeLeft": "Temps restant",
-  "cancelTripButton": "Annuler la course"
+  "cancelTripButton": "Annuler la course",
+  "trackDriver": "Suivre le chauffeur",
+  "trackingDriverActive": "Suivi en direct",
+  "awayFromPickup": "À {distance}",
+  "arrivingSoon": "< 1 min"
 }

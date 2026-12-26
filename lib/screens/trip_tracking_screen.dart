@@ -56,6 +56,11 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
 
+  // Live zero-cost driver tracking metrics & map follow controls
+  DriverLiveMetrics? _driverMetrics;
+  bool _followDriver = false;
+  int _fitCameraTrigger = 0;
+
   // ── Unified Navigate Home (clears persistence & routes to HomeScreenPro) ──
   Future<void> _navigateHome() async {
     _cancelAllTimers();
@@ -311,6 +316,16 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                   _tripStatus == 'driver_arrived' ||
                   _tripStatus == 'in_progress',
               tripId: widget.tripId,
+              followDriver: _followDriver,
+              fitTrigger: _fitCameraTrigger,
+              onDriverMetricsUpdated: (metrics) {
+                if (!mounted) return;
+                setState(() => _driverMetrics = metrics);
+              },
+              onUserMapPan: () {
+                if (!mounted || !_followDriver) return;
+                setState(() => _followDriver = false);
+              },
             ),
           ),
 
@@ -322,6 +337,111 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             child: _buildTopBar(),
           ),
 
+          // Live Track Driver + Fit Both floating controls ($0.00 Google APIs)
+          if ((_tripStatus == 'driver_accepted' ||
+                  _tripStatus == 'in_progress') &&
+              _driverMetrics != null)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 74,
+              right: 12,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => _followDriver = !_followDriver);
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            _followDriver ? AppColors.primary : Colors.white,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color:
+                              _followDriver
+                                  ? AppColors.primary
+                                  : AppColors.border,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _followDriver
+                                ? Icons.gps_fixed_rounded
+                                : Icons.directions_car_rounded,
+                            size: 16,
+                            color:
+                                _followDriver
+                                    ? Colors.white
+                                    : AppColors.primary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _followDriver
+                                ? AppLocalizations.of(
+                                  context,
+                                ).trackingDriverActive
+                                : AppLocalizations.of(context).trackDriver,
+                            style: TextStyle(
+                              color:
+                                  _followDriver
+                                      ? Colors.white
+                                      : AppColors.textPrimary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _followDriver = false;
+                        _fitCameraTrigger++;
+                      });
+                    },
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: AppColors.shadow,
+                            blurRadius: 10,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.fit_screen_rounded,
+                        size: 20,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
           // Status panel — fully isolated StatefulWidget so its rebuilds
           // never re-run the parent build() and cannot affect the map.
           Positioned(
@@ -331,6 +451,7 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
             child: _TripStatusSheet(
               tripStatus: _tripStatus,
               tripData: _tripData,
+              driverMetrics: _driverMetrics,
               progressValue: _progressValue,
               onCancelTrip: _showCancelTripDialog,
               onCallDriver: _callDriver,
@@ -1190,7 +1311,13 @@ class _TripTrackingScreenState extends State<TripTrackingScreen>
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                l10n.etaLabel(_formatEta(tripData['driverEta'])),
+                                l10n.etaLabel(
+                                  _driverMetrics != null
+                                      ? (_driverMetrics!.etaMinutes == 0
+                                          ? l10n.arrivingSoon
+                                          : '${_driverMetrics!.etaMinutes} min')
+                                      : _formatEta(tripData['driverEta']),
+                                ),
                                 style: const TextStyle(
                                   color: _kGold,
                                   fontWeight: FontWeight.bold,
@@ -2801,6 +2928,7 @@ class _TripStatTile extends StatelessWidget {
 class _TripStatusSheet extends StatefulWidget {
   final String tripStatus;
   final Map<String, dynamic>? tripData;
+  final DriverLiveMetrics? driverMetrics;
   final double progressValue;
   final VoidCallback onCancelTrip;
   final void Function(String? phone) onCallDriver;
@@ -2810,6 +2938,7 @@ class _TripStatusSheet extends StatefulWidget {
   const _TripStatusSheet({
     required this.tripStatus,
     required this.tripData,
+    this.driverMetrics,
     required this.progressValue,
     required this.onCancelTrip,
     required this.onCallDriver,
@@ -3090,7 +3219,15 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
   Widget _buildDriverAccepted() {
     final l10n = AppLocalizations.of(context);
     final driverInfo = widget.tripData?['driverInfo'] as Map? ?? {};
+    final metrics = widget.driverMetrics;
     final eta = widget.tripData?['driverEta'];
+    final String? etaDisplay =
+        metrics != null
+            ? (metrics.etaMinutes == 0
+                ? l10n.arrivingSoon
+                : '${metrics.etaMinutes} min')
+            : (eta != null ? _formatEta(eta) : null);
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -3124,7 +3261,9 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                     ),
                   ),
                   Text(
-                    l10n.yourRideIsConfirmed,
+                    metrics != null
+                        ? l10n.awayFromPickup(metrics.formattedDistance())
+                        : l10n.yourRideIsConfirmed,
                     style: const TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 12,
@@ -3133,7 +3272,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                 ],
               ),
             ),
-            if (eta != null)
+            if (etaDisplay != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
@@ -3144,7 +3283,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
                 child: Column(
                   children: [
                     Text(
-                      _formatEta(eta),
+                      etaDisplay,
                       style: const TextStyle(
                         color: _kGold,
                         fontWeight: FontWeight.bold,
@@ -3226,12 +3365,20 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
     final driverInfo = widget.tripData?['driverInfo'] as Map? ?? {};
     final dropoff =
         widget.tripData?['dropoff']?['address'] as String? ?? l10n.destination;
+    final metrics = widget.driverMetrics;
     final distance =
-        (widget.tripData?['distanceRemaining'] ?? widget.tripData?['distance'] ?? 0.0)
-            as num;
-    final time =
-        (widget.tripData?['timeRemaining'] ?? widget.tripData?['duration'] ?? 0)
-            as num;
+        metrics != null
+            ? metrics.distanceKm
+            : (widget.tripData?['distanceRemaining'] ??
+                    widget.tripData?['distance'] ??
+                    0.0)
+                as num;
+    final String timeDisplay =
+        metrics != null
+            ? (metrics.etaMinutes == 0
+                ? l10n.arrivingSoon
+                : '${metrics.etaMinutes} min')
+            : '${(widget.tripData?['timeRemaining'] ?? widget.tripData?['duration'] ?? 0)} min';
     final fare = (widget.tripData?['fare'] ?? 0.0) as num;
 
     return Column(
@@ -3280,7 +3427,7 @@ class _TripStatusSheetState extends State<_TripStatusSheet>
           children: [
             Expanded(child: _statTile(icon: Icons.straighten, label: l10n.distance, value: '${distance.toStringAsFixed(1)} km')),
             const SizedBox(width: 8),
-            Expanded(child: _statTile(icon: Icons.schedule, label: l10n.timeLeft, value: '$time min')),
+            Expanded(child: _statTile(icon: Icons.schedule, label: l10n.timeLeft, value: timeDisplay)),
             const SizedBox(width: 8),
             Expanded(child: _statTile(icon: Icons.payments_outlined, label: l10n.fare, value: '\$${fare.toStringAsFixed(2)}', valueColor: _kGold)),
           ],

@@ -310,5 +310,14 @@
     }
   },
   "timeLeft": "Time Left",
-  "cancelTripButton": "Cancel Trip"
+  "cancelTripButton": "Cancel Trip",
+  "trackDriver": "Track Driver",
+  "trackingDriverActive": "Tracking Live",
+  "awayFromPickup": "{distance} away",
+  "@awayFromPickup": {
+    "placeholders": {
+      "distance": {"type": "String"}
+    }
+  },
+  "arrivingSoon": "< 1 min"
 }

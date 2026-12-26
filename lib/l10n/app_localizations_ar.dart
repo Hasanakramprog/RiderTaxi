@@ -781,4 +781,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancelTripButton => 'إلغاء الرحلة';
+
+  @override
+  String get trackDriver => 'تتبع السائق';
+
+  @override
+  String get trackingDriverActive => 'التتبع مباشر';
+
+  @override
+  String awayFromPickup(String distance) {
+    return 'على بُعد $distance';
+  }
+
+  @override
+  String get arrivingSoon => 'أقل من دقيقة';
 }

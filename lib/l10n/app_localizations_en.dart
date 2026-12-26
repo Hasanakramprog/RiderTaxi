@@ -783,4 +783,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelTripButton => 'Cancel Trip';
+
+  @override
+  String get trackDriver => 'Track Driver';
+
+  @override
+  String get trackingDriverActive => 'Tracking Live';
+
+  @override
+  String awayFromPickup(String distance) {
+    return '$distance away';
+  }
+
+  @override
+  String get arrivingSoon => '< 1 min';
 }

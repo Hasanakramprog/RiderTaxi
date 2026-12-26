@@ -7,6 +7,30 @@ import 'dart:async';
 import 'dart:math';
 import '../providers/map_provider.dart';
 
+/// Live driver tracking metrics computed 100% locally from Firestore GPS
+/// coordinates ($0.00 Google Maps API cost).
+class DriverLiveMetrics {
+  final LatLng position;
+  final double distanceKm;
+  final int etaMinutes; // 0 means "< 1 min"
+  final double bearingDegrees;
+
+  const DriverLiveMetrics({
+    required this.position,
+    required this.distanceKm,
+    required this.etaMinutes,
+    required this.bearingDegrees,
+  });
+
+  String formattedDistance() {
+    if (distanceKm < 1.0) {
+      final meters = max(10, (distanceKm * 1000).round());
+      return '$meters m';
+    }
+    return '${distanceKm.toStringAsFixed(1)} km';
+  }
+}
+
 class MapWidget extends StatefulWidget {
   final bool allowMapTaps;
   final bool isPickupSelection;
@@ -15,6 +39,12 @@ class MapWidget extends StatefulWidget {
   final String? tripId;
   final bool showCompletedTrip;
   final Map<String, dynamic>? tripData;
+
+  // Live driver tracking controls (zero external API calls)
+  final bool followDriver;
+  final int fitTrigger;
+  final void Function(DriverLiveMetrics)? onDriverMetricsUpdated;
+  final VoidCallback? onUserMapPan;
 
   // Drag-to-pin UX: disable tap-to-set and use camera move/idle instead
   final bool isDragPinMode;
@@ -30,6 +60,10 @@ class MapWidget extends StatefulWidget {
     this.tripId,
     this.showCompletedTrip = false,
     this.tripData,
+    this.followDriver = false,
+    this.fitTrigger = 0,
+    this.onDriverMetricsUpdated,
+    this.onUserMapPan,
     this.isDragPinMode = false,
     this.onCameraMove,
     this.onCameraIdle,
@@ -43,6 +77,15 @@ class _MapWidgetState extends State<MapWidget> {
   StreamSubscription<DocumentSnapshot>? _tripSubscription;
   StreamSubscription<DocumentSnapshot>? _driverSubscription;
   Marker? _driverMarker;
+  BitmapDescriptor? _driverCarIcon;
+  String? _trackedDriverId;
+  String _currentTripStatus = '';
+  LatLng? _tripPickupLatLng;
+  LatLng? _tripDropoffLatLng;
+  LatLng? _lastDriverPosition;
+  double _driverBearing = 0.0;
+  bool _hasInitialDriverCameraFit = false;
+  bool _isProgrammaticCameraMove = false;
   late MapProvider _mapProvider;
   Set<Polyline> _polylines = {};
 
@@ -58,8 +101,10 @@ class _MapWidgetState extends State<MapWidget> {
   @override
   void initState() {
     super.initState();
+    _loadDriverCarIcon();
     // Initialize user location when widget is created
     Future.delayed(Duration.zero, () {
+      if (!mounted) return;
       _mapProvider = Provider.of<MapProvider>(context, listen: false);
 
       // Guard: only initialize location if it hasn't been done yet.
@@ -81,6 +126,25 @@ class _MapWidgetState extends State<MapWidget> {
     });
   }
 
+  Future<void> _loadDriverCarIcon() async {
+    try {
+      final icon = await BitmapDescriptor.asset(
+        const ImageConfiguration(size: Size(44, 44)),
+        'assets/driver_car_pin.png',
+      );
+      if (!mounted || _isDisposed) return;
+      setState(() {
+        _driverCarIcon = icon;
+      });
+      // Refresh existing driver marker immediately if already tracking
+      if (_lastDriverPosition != null) {
+        _refreshDriverMarkerOnMap(_lastDriverPosition!);
+      }
+    } catch (e) {
+      debugPrint('Could not load custom driver_car_pin.png: $e');
+    }
+  }
+
   @override
   void didUpdateWidget(MapWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -92,6 +156,24 @@ class _MapWidgetState extends State<MapWidget> {
         _setupDriverTracking();
       } else {
         _cancelDriverTracking();
+      }
+    }
+
+    // Center immediately when user toggles Follow Driver ON
+    if (widget.followDriver &&
+        !oldWidget.followDriver &&
+        _lastDriverPosition != null) {
+      _animateFollowDriver(_lastDriverPosition!);
+    }
+
+    // Re-frame driver + target when user taps Fit button
+    if (widget.fitTrigger != oldWidget.fitTrigger &&
+        _lastDriverPosition != null) {
+      final target = _activeTargetLatLng();
+      if (target != null) {
+        _updateCameraForDriverAndTarget(_lastDriverPosition!, target);
+      } else {
+        _animateFollowDriver(_lastDriverPosition!);
       }
     }
 
@@ -143,22 +225,91 @@ class _MapWidgetState extends State<MapWidget> {
 
     if (widget.tripId == null) return;
 
-    // First, get the trip to find the driver ID
+    // Listen to the trip to get pickup/dropoff pins, status, and driver ID
     _tripSubscription = FirebaseFirestore.instance
         .collection('trips')
         .doc(widget.tripId)
         .snapshots()
         .listen((tripSnapshot) {
-          if (!tripSnapshot.exists) return;
+          if (!tripSnapshot.exists || _isDisposed || !mounted) return;
 
-          final tripData = tripSnapshot.data()!;
-          final driverId = tripData['driverId'] ?? tripData['notifiedDriverId'];
+          final tripData = tripSnapshot.data() as Map<String, dynamic>?;
+          if (tripData == null) return;
 
-          if (driverId != null) {
-            // Now track the driver's location
+          _currentTripStatus = (tripData['status'] as String?) ?? '';
+
+          // Extract pickup & dropoff pins directly from trip doc
+          final pickupLatLng = _extractLatLng(tripData['pickup']);
+          final dropoffLatLng = _extractLatLng(tripData['dropoff']);
+          final mapProvider = Provider.of<MapProvider>(context, listen: false);
+
+          if (pickupLatLng != null && _tripPickupLatLng == null) {
+            _tripPickupLatLng = pickupLatLng;
+            mapProvider.addTripMarker(
+              Marker(
+                markerId: const MarkerId('trip_pickup'),
+                position: pickupLatLng,
+                icon: BitmapDescriptor.defaultMarkerWithHue(
+                  BitmapDescriptor.hueGreen,
+                ),
+              ),
+            );
+          }
+          if (dropoffLatLng != null && _tripDropoffLatLng == null) {
+            _tripDropoffLatLng = dropoffLatLng;
+            mapProvider.addTripMarker(
+              Marker(
+                markerId: const MarkerId('trip_dropoff'),
+                position: dropoffLatLng,
+                icon: BitmapDescriptor.defaultMarkerWithHue(
+                  BitmapDescriptor.hueRed,
+                ),
+              ),
+            );
+          }
+
+          // Also support driverLocation written directly on the trip doc
+          final tripDriverLoc = _extractLatLng(tripData['driverLocation']);
+          if (tripDriverLoc != null) {
+            final heading =
+                (tripData['driverLocation'] is Map)
+                    ? (tripData['driverLocation']['heading'] as num?)?.toDouble()
+                    : null;
+            _handleDriverPositionUpdate(tripDriverLoc, explicitHeading: heading);
+          }
+
+          final driverId =
+              (tripData['driverId'] ?? tripData['notifiedDriverId']) as String?;
+
+          if (driverId != null && driverId != _trackedDriverId) {
+            _trackedDriverId = driverId;
             _trackDriverLocation(driverId);
           }
         });
+  }
+
+  LatLng? _extractLatLng(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is GeoPoint) {
+      return LatLng(raw.latitude, raw.longitude);
+    }
+    if (raw is Map) {
+      final lat = (raw['latitude'] ?? raw['lat']) as num?;
+      final lng = (raw['longitude'] ?? raw['lng']) as num?;
+      if (lat != null && lng != null) {
+        return LatLng(lat.toDouble(), lng.toDouble());
+      }
+    }
+    return null;
+  }
+
+  LatLng? _activeTargetLatLng() {
+    if (_currentTripStatus == 'in_progress' && _tripDropoffLatLng != null) {
+      return _tripDropoffLatLng;
+    }
+    if (_tripPickupLatLng != null) return _tripPickupLatLng;
+    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+    return mapProvider.pickupLocation?.coordinates;
   }
 
   void _trackDriverLocation(String driverId) {
@@ -169,71 +320,167 @@ class _MapWidgetState extends State<MapWidget> {
         .doc(driverId)
         .snapshots()
         .listen((driverSnapshot) {
-          if (!driverSnapshot.exists) return;
+          if (!driverSnapshot.exists || _isDisposed || !mounted) return;
 
-          final driverData = driverSnapshot.data()!;
-          final location = driverData['location'];
+          final driverData = driverSnapshot.data() as Map<String, dynamic>?;
+          if (driverData == null) return;
 
-          if (location != null &&
-              location.latitude != null &&
-              location.longitude != null) {
-            // Create a driver marker
-            final driverPosition = LatLng(
-              location.latitude,
-              location.longitude,
+          final driverPosition =
+              _extractLatLng(driverData['location']) ??
+              _extractLatLng(driverData['currentLocation']);
+
+          if (driverPosition != null) {
+            final heading =
+                (driverData['heading'] ?? driverData['bearing']) as num?;
+            _handleDriverPositionUpdate(
+              driverPosition,
+              driverName: driverData['displayName'] as String?,
+              explicitHeading: heading?.toDouble(),
             );
-
-            setState(() {
-              _driverMarker = Marker(
-                markerId: const MarkerId('driver'),
-                position: driverPosition,
-                icon: BitmapDescriptor.defaultMarkerWithHue(
-                  BitmapDescriptor.hueAzure,
-                ),
-                infoWindow: InfoWindow(
-                  title: 'Your Driver',
-                  snippet: driverData['displayName'] ?? 'Driver',
-                ),
-              );
-            });
-
-            // Update the map to show the driver's location
-            final mapProvider = Provider.of<MapProvider>(
-              context,
-              listen: false,
-            );
-            mapProvider.updateDriverLocation(_driverMarker!);
-
-            // Adjust camera to include both pickup and driver
-            if (mapProvider.pickupLocation != null) {
-              _updateCameraForDriverAndPickup(
-                driverPosition,
-                mapProvider.pickupLocation!.coordinates,
-                mapProvider,
-              );
-            }
           }
         });
   }
 
-  void _updateCameraForDriverAndPickup(
+  void _handleDriverPositionUpdate(
+    LatLng driverPosition, {
+    String? driverName,
+    double? explicitHeading,
+  }) {
+    if (_isDisposed || !mounted) return;
+
+    // Calculate bearing locally ($0.00) when driver moved > 5 meters
+    if (explicitHeading != null && explicitHeading >= 0) {
+      _driverBearing = explicitHeading;
+    } else if (_lastDriverPosition != null) {
+      final movedKm = _haversineKm(_lastDriverPosition!, driverPosition);
+      if (movedKm > 0.005) {
+        _driverBearing = _computeBearing(_lastDriverPosition!, driverPosition);
+      }
+    }
+
+    _lastDriverPosition = driverPosition;
+    _refreshDriverMarkerOnMap(driverPosition, driverName: driverName);
+
+    // Zero-cost live distance, ETA, and dashed approach line ($0.00 Google APIs)
+    final target = _activeTargetLatLng();
+    if (target != null) {
+      final straightKm = _haversineKm(driverPosition, target);
+      final roadKm = straightKm * 1.30; // urban road factor
+      final int etaMin =
+          straightKm < 0.12 ? 0 : max(1, (roadKm / 28.0 * 60.0).round());
+
+      setState(() {
+        _polylines = {
+          Polyline(
+            polylineId: const PolylineId('driver_approach_line'),
+            points: [driverPosition, target],
+            color: AppColors.primary,
+            width: 4,
+            patterns: [PatternItem.dash(18), PatternItem.gap(10)],
+          ),
+        };
+      });
+
+      widget.onDriverMetricsUpdated?.call(
+        DriverLiveMetrics(
+          position: driverPosition,
+          distanceKm: roadKm,
+          etaMinutes: etaMin,
+          bearingDegrees: _driverBearing,
+        ),
+      );
+
+      if (widget.followDriver) {
+        _animateFollowDriver(driverPosition);
+      } else if (!_hasInitialDriverCameraFit) {
+        _hasInitialDriverCameraFit = true;
+        _updateCameraForDriverAndTarget(driverPosition, target);
+      }
+    } else if (widget.followDriver) {
+      _animateFollowDriver(driverPosition);
+    }
+  }
+
+  void _refreshDriverMarkerOnMap(LatLng driverPosition, {String? driverName}) {
+    final marker = Marker(
+      markerId: const MarkerId('driver'),
+      position: driverPosition,
+      icon:
+          _driverCarIcon ??
+          BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+      flat: true,
+      anchor: const Offset(0.5, 0.5),
+      rotation: _driverBearing,
+      zIndex: 10.0,
+      infoWindow: InfoWindow(
+        title: driverName ?? 'Driver',
+      ),
+    );
+
+    setState(() {
+      _driverMarker = marker;
+    });
+
+    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+    mapProvider.updateDriverLocation(marker);
+  }
+
+  void _animateFollowDriver(LatLng driverPosition) {
+    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+    _isProgrammaticCameraMove = true;
+    mapProvider.animateCameraTo(driverPosition, zoom: 16.5).whenComplete(() {
+      Future.delayed(const Duration(milliseconds: 350), () {
+        _isProgrammaticCameraMove = false;
+      });
+    });
+  }
+
+  void _updateCameraForDriverAndTarget(
     LatLng driverPosition,
-    LatLng pickupPosition,
-    MapProvider mapProvider,
+    LatLng targetPosition,
   ) {
-    // Calculate bounds that include both driver and pickup
+    final mapProvider = Provider.of<MapProvider>(context, listen: false);
+    const padSpan = 0.004;
     final southwest = LatLng(
-      min(driverPosition.latitude, pickupPosition.latitude) - 0.01,
-      min(driverPosition.longitude, pickupPosition.longitude) - 0.01,
+      min(driverPosition.latitude, targetPosition.latitude) - padSpan,
+      min(driverPosition.longitude, targetPosition.longitude) - padSpan,
     );
-
     final northeast = LatLng(
-      max(driverPosition.latitude, pickupPosition.latitude) + 0.01,
-      max(driverPosition.longitude, pickupPosition.longitude) + 0.01,
+      max(driverPosition.latitude, targetPosition.latitude) + padSpan,
+      max(driverPosition.longitude, targetPosition.longitude) + padSpan,
     );
 
-    final bounds = LatLngBounds(southwest: southwest, northeast: northeast);
-    mapProvider.animateToLatLngBounds(bounds, 50);
+    _isProgrammaticCameraMove = true;
+    mapProvider.animateToLatLngBounds(
+      LatLngBounds(southwest: southwest, northeast: northeast),
+      85,
+    );
+    Future.delayed(const Duration(milliseconds: 600), () {
+      _isProgrammaticCameraMove = false;
+    });
+  }
+
+  double _haversineKm(LatLng a, LatLng b) {
+    const p = 0.017453292519943295; // pi / 180
+    final d =
+        0.5 -
+        cos((b.latitude - a.latitude) * p) / 2 +
+        cos(a.latitude * p) *
+            cos(b.latitude * p) *
+            (1 - cos((b.longitude - a.longitude) * p)) /
+            2;
+    return 12742.0 * asin(sqrt(d));
+  }
+
+  double _computeBearing(LatLng from, LatLng to) {
+    const toRad = pi / 180.0;
+    const toDeg = 180.0 / pi;
+    final lat1 = from.latitude * toRad;
+    final lat2 = to.latitude * toRad;
+    final dLon = (to.longitude - from.longitude) * toRad;
+    final y = sin(dLon) * cos(lat2);
+    final x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(dLon);
+    return (atan2(y, x) * toDeg + 360.0) % 360.0;
   }
 
   void _cancelDriverTracking() {
@@ -242,6 +489,13 @@ class _MapWidgetState extends State<MapWidget> {
 
     _driverSubscription?.cancel();
     _driverSubscription = null;
+
+    _trackedDriverId = null;
+    _lastDriverPosition = null;
+    _tripPickupLatLng = null;
+    _tripDropoffLatLng = null;
+    _hasInitialDriverCameraFit = false;
+    _polylines.clear();
 
     // Remove driver marker
     if (_driverMarker != null) {
@@ -397,6 +651,12 @@ class _MapWidgetState extends State<MapWidget> {
               // internal stream connections stable. Toggling null/non-null across
               // rebuilds causes _connectStreams to crash with a null check error.
               // Instead, we guard the logic inside using _isDisposed + isDragPinMode.
+              onCameraMoveStarted: () {
+                if (_isDisposed) return;
+                if (!_isProgrammaticCameraMove && widget.followDriver) {
+                  widget.onUserMapPan?.call();
+                }
+              },
               onCameraMove: (CameraPosition pos) {
                 if (_isDisposed) return;
                 _lastCameraTarget = pos.target;

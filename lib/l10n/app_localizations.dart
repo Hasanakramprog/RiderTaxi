@@ -1569,6 +1569,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel Trip'**
   String get cancelTripButton;
+
+  /// No description provided for @trackDriver.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Driver'**
+  String get trackDriver;
+
+  /// No description provided for @trackingDriverActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking Live'**
+  String get trackingDriverActive;
+
+  /// No description provided for @awayFromPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} away'**
+  String awayFromPickup(String distance);
+
+  /// No description provided for @arrivingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'< 1 min'**
+  String get arrivingSoon;
 }
 
 class _AppLocalizationsDelegate

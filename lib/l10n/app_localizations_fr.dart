@@ -789,4 +789,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cancelTripButton => 'Annuler la course';
+
+  @override
+  String get trackDriver => 'Suivre le chauffeur';
+
+  @override
+  String get trackingDriverActive => 'Suivi en direct';
+
+  @override
+  String awayFromPickup(String distance) {
+    return 'À $distance';
+  }
+
+  @override
+  String get arrivingSoon => '< 1 min';
 }

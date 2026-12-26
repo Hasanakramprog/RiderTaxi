@@ -81,6 +81,7 @@ flutter:
     - assets/car_vip.webp
     - assets/logo_full.png
     - assets/icon.png
+    - assets/driver_car_pin.png
 flutter_icons:
     android: true
     ios: true

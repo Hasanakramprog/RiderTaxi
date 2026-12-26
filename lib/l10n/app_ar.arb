@@ -255,5 +255,9 @@
   "calculating": "جاري الحساب...",
   "tripsCount": "{count} رحلات",
   "timeLeft": "الوقت المتبقي",
-  "cancelTripButton": "إلغاء الرحلة"
+  "cancelTripButton": "إلغاء الرحلة",
+  "trackDriver": "تتبع السائق",
+  "trackingDriverActive": "التتبع مباشر",
+  "awayFromPickup": "على بُعد {distance}",
+  "arrivingSoon": "أقل من دقيقة"
 }
